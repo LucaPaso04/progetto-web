@@ -1,38 +1,62 @@
-# alma-kick
+# Alma Kick
 
-This template should help get you started developing with Vue 3 in Vite.
+Di seguito le informazioni base sul progetto AlmaKick.
 
-## Recommended IDE Setup
+## Schema DB
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+Le tabelle scelte per il database del progetto sono le seguenti:
 
-## Recommended Browser Setup
+**User**
+- id_user (PK)
+- friend_code (UNIQUE)
+- username (UNIQUE)
+- name
+- surname
+- mail (UNIQUE)
+- phone
+- password (hash)
+- role
+- register_date
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+**Friendship**
+- id_friendship (PK)
+- id_requester (FK User)
+- id_receiver (FK User)
+- friendship_status
+- request_date 
+- UNIQUE (id_requester, id_receiver)
+- CHECK (id_richiedente != id_ricevente)
 
-## Customize configuration
+**Match**
+- id_match (PK)
+- id_host (FK User)
+- status
+- date
+- hour
+- visibility
+- format
+- place
+- max_players
+- total_cost
+- result_team_a
+- result_team_b
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+**Partecipation**
+- id_partecipation (PK)
+- id_match (FK Match)
+- id_user (FK User)
+- team
+- status
+- goals
+- UNIQUE (id_match, id_user)
 
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
+**Rating**
+- id_rating (PK)
+- id_match (FK Match)
+- id_user_rated (FK User)
+- id_user_rating (FK User)
+- vote
+- comment
+- rating_date
+- UNIQUE (id_match, id_user_rating, id_user_rated)
+- CHECK (id_user_rating != id_user_rated)
