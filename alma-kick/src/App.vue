@@ -12,4 +12,7 @@
 
 </template>
 
-<style scoped></style>
+<!-- DA SISTEMARE IN BASE ALLA PAGINA CARICATA, COMMON PER TUTTE-->
+<style scoped>
+  @import './assets/common.css';
+</style>
