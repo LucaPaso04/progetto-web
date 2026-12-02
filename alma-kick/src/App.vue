@@ -9,8 +9,6 @@
   <div id = app>
     <Header />
 
-    <!--<UserProfile />-->
-    <AdminProfile/>
 
     <Footer />
   </div>
