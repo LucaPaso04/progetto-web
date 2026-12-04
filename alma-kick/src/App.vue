@@ -1,14 +1,13 @@
 <script setup>
   import Header from './components/Header.vue'
   import Footer from './components/Footer.vue'
-  import UserProfile from './components/user_profile.vue/index.js'
-  import AdminProfile from './components/admin_profile.vue/index.js';
+  import UserProfile from './components/UserProfile.vue'
+  import AdminProfile from './components/AdminProfile.vue';
 </script>
 
 <template>
   <div id = app>
     <Header />
-
 
     <Footer />
   </div>
