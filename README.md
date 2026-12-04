@@ -2,6 +2,11 @@
 
 Di seguito le informazioni base sul progetto AlmaKick.
 
+## Architettura
+
+Frontend : VueJS
+Backend: PHP con DB MySql
+
 ## Schema DB
 
 Le tabelle scelte per il database del progetto sono le seguenti:
