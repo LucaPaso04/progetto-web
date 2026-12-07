@@ -96,7 +96,7 @@ CREATE TABLE `friendship` (
     `request_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     UNIQUE (`id_requester`, `id_receiver`),
-    CHECK (`id_requester` <> `id_receiver`),
+    --CHECK (`id_requester` <> `id_receiver`), DA ERRORE DA CORREGGERE
 
     /*Per cancellare, e aggiornare i riferimenti dello user 
     all'id del requester */
@@ -174,7 +174,7 @@ CREATE TABLE `rating` (
     `rating_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     UNIQUE(`id_match`, `id_user_rated`, `id_user_rating`),
-    CHECK (`id_user_rated` <> `id_user_rating`),
+    --CHECK (`id_user_rated` <> `id_user_rating`), DA ERRORE DA CORREGGERE
     CHECK (`vote` BETWEEN 1 AND 10),
 
     CONSTRAINT `fk_match_rating`
