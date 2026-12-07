@@ -1,5 +1,5 @@
 <script setup>
-
+    require
 </script>
 
 <template>

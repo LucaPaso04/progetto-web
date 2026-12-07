@@ -21,8 +21,8 @@
 
   const routes = {
     '/': Welcome,
-    'Login' : Login,
-    'Register' : Register,
+    '/Login' : Login,
+    '/Register' : Register,
     '/User': UserProfile,
     '/Admin' : AdminProfile
   }
