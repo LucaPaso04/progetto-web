@@ -12,8 +12,6 @@ const stats = ref({
   pending_reports: 0
 });
 
-const rolesDist = ref([]);
-const regTrend = ref([]);
 const reportSummary = ref({ pending: 0, resolved: 0, dismissed: 0 });
 
 // --- Feedback / Messaggi ---
@@ -79,8 +77,6 @@ async function loadDashboard() {
 
     const data = await res.json();
     if (data.stats) stats.value = data.stats;
-    if (data.rolesDist) rolesDist.value = data.rolesDist;
-    if (data.regTrend) regTrend.value = data.regTrend;
 
     reportSummary.value = {
       pending: data.stats?.pending_reports ?? 0,
@@ -210,57 +206,9 @@ onMounted(loadDashboard);
 
     </div>
 
-    <!-- 2. Distribuzione Ruoli & Andamento Iscrizioni -->
-    <div class="row g-3 mb-4">
-      <div class="col-md-6">
-        <div class="card h-100 border">
-          <div class="card-header bg-light fw-semibold">Distribuzione ruoli preferiti</div>
-          <div class="card-body">
-            <div v-if="!rolesDist.length" class="text-muted small">Nessun dato disponibile.</div>
-            <div v-for="item in rolesDist" :key="item.preferred_role" class="mb-2">
-              <div class="d-flex justify-content-between small mb-1">
-                <span>{{ item.preferred_role }}</span>
-                <strong>{{ item.count }}</strong>
-              </div>
-              <div class="progress" style="height: 8px;">
-                <div
-                  class="progress-bar"
-                  role="progressbar"
-                  :style="{
-                    width: stats.total_users
-                      ? Math.min(100, Math.round((item.count / stats.total_users) * 100)) + '%'
-                      : '0%'
-                  }"
-                ></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-6">
-        <div class="card h-100 border">
-          <div class="card-header bg-light fw-semibold">Trend iscrizioni recenti</div>
-          <div class="card-body">
-            <div v-if="!regTrend.length" class="text-muted small">Nessuna iscrizione registrata.</div>
-            <ul class="list-group list-group-flush">
-              <li
-                v-for="row in regTrend.slice(-6)"
-                :key="row.reg_date"
-                class="list-group-item d-flex justify-content-between align-items-center px-0"
-              >
-                <span>{{ row.reg_date }}</span>
-                <span class="badge text-bg-primary rounded-pill">{{ row.count }}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Gestione Utenti -->
+    <!-- 2. Gestione Utenti -->
     <div id="users-section" class="card border mb-4">
-      <div class="card-header bg-light fw-semibold">Gestione Utenti</div>
+      <div class="card-header bg-body-tertiary fw-semibold">Gestione Utenti</div>
       <div class="card-body">
         <div class="row g-2 mb-3">
           <div class="col-md-3">
@@ -375,9 +323,9 @@ onMounted(loadDashboard);
       </div>
     </div>
 
-    <!-- 4. Segnalazioni -->
+    <!-- 3. Segnalazioni -->
     <div id="reports-section" class="card border mb-4">
-      <div class="card-header bg-light fw-semibold">Segnalazioni</div>
+      <div class="card-header bg-body-tertiary fw-semibold">Segnalazioni</div>
       <div class="card-body">
         <div class="row g-2 mb-3">
           <div class="col-md-6">
@@ -476,9 +424,9 @@ onMounted(loadDashboard);
       </div>
     </div>
 
-    <!-- 5. Partite -->
+    <!-- 4. Partite -->
     <div id="matches-section" class="card border">
-      <div class="card-header bg-light fw-semibold">Partite</div>
+      <div class="card-header bg-body-tertiary fw-semibold">Partite</div>
       <div class="card-body">
         <div class="row g-2 mb-3">
           <div class="col-md-4">
