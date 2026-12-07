@@ -9,6 +9,7 @@
   import AdminProfile from './components/AdminProfile.vue';
   import NotFound from './components/NotFound.vue';
 
+  const isLogged = ref('logged');
   const user_type = ref('user');
   localStorage.setItem('user_type', 'admin');
   if(localStorage.getItem('user_type') === 'admin'){
@@ -19,7 +20,9 @@
   }
 
   const routes = {
-    '/': UserProfile,
+    '/': Welcome,
+    'Login' : Login,
+    'Register' : Register,
     '/User': UserProfile,
     '/Admin' : AdminProfile
   }
@@ -58,7 +61,6 @@
       </main>
     <Footer />
   </div>
-
 </template>
 
 <!-- DA SISTEMARE IN BASE ALLA PAGINA CARICATA, COMMON PER TUTTE-->

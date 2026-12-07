@@ -4,8 +4,12 @@ Di seguito le informazioni base sul progetto AlmaKick.
 
 ## Architettura
 
-Frontend : VueJS
-Backend: PHP con DB MySql
+* Frontend : Single Page Application sviluppata in VueJS 3. Comunicazione con server in modo asincrono tramite 'fetch ' API JSON.
+* Backend: API RESTfull realizzata in PHP con architettura a livelli:
+    * Front Controller (api/index.php) gestisce il routing delle richieste HTTP
+    * Controller: validazione input, applicazione logica applicativa, gestione delle sessioni PHP e formattazione delle risposte JSON
+    * Repository: incapsulamento accesso ai dati tramite Mysqli orientato agli oggetti
+* Database: MySQL Server 
 
 ## Schema DB
 
