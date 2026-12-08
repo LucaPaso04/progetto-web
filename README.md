@@ -4,8 +4,8 @@ Di seguito le informazioni base sul progetto AlmaKick.
 
 ## Architettura
 
-* Frontend : Single Page Application sviluppata in VueJS 3. Comunicazione con server in modo asincrono tramite 'fetch ' API JSON.
-* Backend: API RESTfull realizzata in PHP con architettura a livelli:
+* Frontend : Single Page Application sviluppata in VueJS 3. Comunicazione con server in modo asincrono tramite 'fetch ' API JSON. Framework CSS Bootstrap.
+* Backend: API RESTful realizzata in PHP con architettura a livelli:
     * Front Controller (api/index.php) gestisce il routing delle richieste HTTP
     * Controller: validazione input, applicazione logica applicativa, gestione delle sessioni PHP e formattazione delle risposte JSON
     * Repository: incapsulamento accesso ai dati tramite Mysqli orientato agli oggetti
@@ -50,8 +50,8 @@ Le tabelle scelte per il database del progetto sono le seguenti:
 - result_team_a
 - result_team_b
 
-**Partecipation**
-- id_partecipation (PK)
+**Participation**
+- id_participation (PK)
 - id_match (FK Match)
 - id_user (FK User)
 - team

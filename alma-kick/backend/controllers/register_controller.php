@@ -69,7 +69,7 @@ class RegisterController{
             return;
         }
 
-        //Controllo telefono già usato (Anche se da DB non è usato come chiave quindi può anche essere non univoco)
+        //Controllo telefono già usato
         if ($this->registerRepository->phoneAlreadyUsed($phone)){
             $this->procedureError(409, 'Numero di telefono già in uso');
             return;

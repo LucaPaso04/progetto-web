@@ -10,7 +10,7 @@ lo schema seguito è il seguente:
 - name
 - surname
 - mail (UNIQUE)
-- phone
+- phone (UNIQUE)
 - password (hash)
 - role
 - register_date
@@ -22,7 +22,7 @@ lo schema seguito è il seguente:
 - friendship_status
 - request_date 
 - UNIQUE (id_requester, id_receiver)
-- CHECK (id_richiedente != id_ricevente)
+- CHECK (id_requester != id_receiver)
 
 **Match**
 - id_match (PK)
@@ -38,8 +38,8 @@ lo schema seguito è il seguente:
 - result_team_a
 - result_team_b
 
-**Partecipation**
-- id_partecipation (PK)
+**Participation**
+- id_participation (PK)
 - id_match (FK Match)
 - id_user (FK User)
 - team
@@ -83,7 +83,8 @@ CREATE TABLE `user` (
 
     UNIQUE (friend_code),
     UNIQUE (username),
-    UNIQUE (mail)
+    UNIQUE (mail),
+    UNIQUE (phone)
 ) ENGINE=InnoDB 
 DEFAULT CHARSET=utf8mb4 
 COLLATE=utf8mb4_unicode_ci;
@@ -138,8 +139,8 @@ CREATE TABLE `match` (
 DEFAULT CHARSET=utf8mb4 
 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `partecipation` (
-    `id_partecipation` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE `participation` (
+    `id_participation` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `id_match` int NOT NULL,
     `id_user` int NOT NULL,
     `team` enum('A', 'B') NOT NULL,
@@ -149,13 +150,13 @@ CREATE TABLE `partecipation` (
     UNIQUE(`id_match`, `id_user`),
     CHECK (`goals` >= 0),
 
-    CONSTRAINT `fk_match_partecipation`
+    CONSTRAINT `fk_match_participation`
     FOREIGN KEY (`id_match`)
     REFERENCES `match` (`id_match`)
     ON DELETE CASCADE
     ON UPDATE CASCADE,
 
-    CONSTRAINT `fk_user_partecipation`
+    CONSTRAINT `fk_user_participation`
     FOREIGN KEY (`id_user`)
     REFERENCES `user` (`id_user`)
     ON DELETE CASCADE
