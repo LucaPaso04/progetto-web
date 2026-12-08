@@ -9,6 +9,8 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../repositories/register_repository.php';
+require_once __DIR__ . '/../controllers/register_controller.php';
 
 //prende POST,GET,PUT o DELETE dalla richiesta del server
 $method = $_SERVER['REQUEST_METHOD'];
@@ -27,7 +29,8 @@ try{
                 echo json_encode(['errore' => 'Metodo non consentito']);
                 break;
             }
-            require __DIR__ . '/register.php';
+            $controller = new RegisterController(new RegisterRepository($conn));
+            $controller->execute();
             break;
         default: 
             http_response_code(404);
@@ -35,6 +38,8 @@ try{
             break;
     }
 } catch (Throwable $e){
-    echo json_encode(['errore' => $e->getMessage()->getcode()]);
+    $status = ($e->getCode() === 1062) ? 409 : 500;
+    http_response_code($status);
+    echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
 }
 ?>

@@ -15,4 +15,13 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  //Reindirizzamento richieste in /alma-kick/api a http://localhost
+  server: {
+    proxy: {
+      '/alma-kick/backend/api': {
+        target: 'http://localhost',
+        changeOrigin: true
+      }
+    }
+  }
 })
