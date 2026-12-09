@@ -8,6 +8,7 @@
   import UserProfile from './components/UserProfile.vue'
   import AdminProfile from './components/AdminProfile.vue';
   import NotFound from './components/NotFound.vue';
+  import MatchDetail from './components/MatchDetail.vue';
 
   const isLogged = ref('logged');
   const user_type = ref('user');
@@ -47,7 +48,16 @@
     currentPath.value = window.location.hash
   })
 
+  // Computed property per ottenere l'ID della partita dalla route corrente
+  const matchId = computed(() => {
+    const path = currentPath.value.slice(1) || '/'
+    const match = path.match(/^\/Match\/(\d+)$/)
+    return match ? match[1] : null
+  })
+
+  // Computed property per determinare quale componente visualizzare in base alla route corrente
   const currentView = computed(() => {
+    if (matchId.value) return MatchDetail
     return routes[currentPath.value.slice(1) || '/'] || NotFound
   })
 
@@ -57,7 +67,7 @@
   <div id = app class="min-vh-100 d-flex flex-column">
     <Header />
       <main class="flex-grow-1 d-flex flex-column">
-        <component :is="currentView" />
+        <component :is="currentView" v-bind="matchId ? { matchId } : {}" />
       </main>
     <Footer />
   </div>

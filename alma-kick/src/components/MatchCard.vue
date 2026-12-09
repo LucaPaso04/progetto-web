@@ -36,14 +36,22 @@ const isPrivate = computed(() => props.match.visibility === 'private')
         <p class="mb-2">Ora: {{ match.hour.slice(0, 5) }}</p>
         <p class="mb-3">Giocatori: {{ match.max_players }}</p>
 
-        <button
-          type="button"
-          class="btn btn-primary mt-auto"
-          :disabled="isEnrolled"
-          @click="emit('join', match.id_match)"
-        >
-          {{ isEnrolled ? 'Iscritto' : 'Iscriviti' }}
-        </button>
+        <div class="d-flex gap-2 mt-auto">
+          <a
+            :href="`#/Match/${match.id_match}`"
+            class="btn btn-outline-secondary"
+          >
+            Dettagli
+          </a>
+          <button
+            type="button"
+            class="btn btn-primary flex-grow-1"
+            :disabled="isEnrolled"
+            @click="emit('join', match.id_match)"
+          >
+            {{ isEnrolled ? 'Iscritto' : 'Iscriviti' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

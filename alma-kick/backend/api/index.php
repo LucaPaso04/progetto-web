@@ -47,6 +47,22 @@ try{
             $controller = new MatchesController(new MatchesRepository($conn));
             $controller->execute();
             break;
+        case 'match':
+            if ($method !== 'GET') {
+                http_response_code(405);
+                echo json_encode(['errore' => 'Metodo non consentito']);
+                break;
+            }
+            // Recupera l'ID della partita dai parametri della query string
+            $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+            if (!$id) {
+                http_response_code(400);
+                echo json_encode(['errore' => 'ID partita non valido']);
+                break;
+            }
+            $controller = new MatchesController(new MatchesRepository($conn));
+            $controller->show($id);
+            break; 
         default: 
             http_response_code(404);
             echo json_encode(['errore' => 'Metodo non esistente']);
