@@ -9,8 +9,14 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../config/database.php';
+
+// Rotte per la registrazione
 require_once __DIR__ . '/../repositories/register_repository.php';
 require_once __DIR__ . '/../controllers/register_controller.php';
+
+//Rotte per le partite
+require_once __DIR__ . '/../repositories/matches_repository.php';
+require_once __DIR__ . '/../controllers/matches_controller.php';
 
 //prende POST,GET,PUT o DELETE dalla richiesta del server
 $method = $_SERVER['REQUEST_METHOD'];
@@ -30,6 +36,15 @@ try{
                 break;
             }
             $controller = new RegisterController(new RegisterRepository($conn));
+            $controller->execute();
+            break;
+        case 'matches':
+            if ($method !== 'GET') {
+                http_response_code(405);
+                echo json_encode(['errore' => 'Metodo non consentito']);
+                break;
+            }
+            $controller = new MatchesController(new MatchesRepository($conn));
             $controller->execute();
             break;
         default: 
