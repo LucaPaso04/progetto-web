@@ -18,7 +18,7 @@ export default defineConfig({
   //Reindirizzamento richieste in /alma-kick/api a http://localhost
   server: {
     proxy: {
-      '/alma-kick/backend/api': {
+      '/progetto-web/alma-kick/backend/api': {
         target: 'http://localhost',
         changeOrigin: true
       }

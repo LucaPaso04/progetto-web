@@ -32,7 +32,7 @@
         caricamento.value = true;
 
         try{
-            const response = await fetch('/alma-kick/backend/api/register', {
+            const response = await fetch('/progetto-web/alma-kick/backend/api/register', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -111,7 +111,7 @@
                                 <input type="password" class="form-control" v-model="confermaPassword" required>
                             </div>
                         </div>
-                         <p v-if="errore" class="text-danger">
+                        <p v-if="errore" class="text-danger">
                             {{ errore }}
                         </p>
 
