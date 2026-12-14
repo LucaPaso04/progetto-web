@@ -1,7 +1,10 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 
-// --- Stato statistiche principali (da AdminController::index) ---
+// Prefisso configurato nel proxy di vite.config.js
+const API_BASE = '/progetto-web/alma-kick/backend/api';
+
+// --- Stato statistiche principali ---
 const stats = ref({
   total_users: 0,
   banned_users: 0,
@@ -9,14 +12,15 @@ const stats = ref({
   active_matches: 0,
   finished_matches: 0,
   cancelled_matches: 0,
-  pending_reports: 0
+  pending_reports: 0,
+  resolved_reports: 0,
+  dismissed_reports: 0
 });
-
-const reportSummary = ref({ pending: 0, resolved: 0, dismissed: 0 });
 
 // --- Feedback / Messaggi ---
 const alertMessage = ref('');
 const alertType = ref('success');
+const caricamento = ref(false);
 
 // --- Utenti: filtri, ordinamento, paginazione e lista ---
 const users = ref([]);
@@ -26,7 +30,6 @@ const userFilters = ref({
   status: '',
   problematic: '',
   sort: 'username',
-  order: 'asc',
   page: 1
 });
 const totalPagesUsers = ref(1);
@@ -57,12 +60,9 @@ function showAlert(msg, type = 'success') {
   alertType.value = type;
 }
 
-function getCsrfToken() {
-  return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-}
-
-// Carica dashboard completa (adatta l'URL al tuo endpoint JSON in AdminController)
+// Carica i dati completi della dashboard dal backend PHP
 async function loadDashboard() {
+  caricamento.value = true;
   try {
     const params = new URLSearchParams({
       ...userFilters.value,
@@ -70,19 +70,17 @@ async function loadDashboard() {
       ...matchFilters.value
     });
 
-    const res = await fetch(`/admin/data?${params.toString()}`, {
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    const res = await fetch(`${API_BASE}/admin/data?${params.toString()}`, {
+      credentials: 'include'
     });
-    if (!res.ok) return;
 
     const data = await res.json();
-    if (data.stats) stats.value = data.stats;
+    if (!res.ok) {
+      showAlert(data.errore || 'Errore nel caricamento dei dati admin.', 'danger');
+      return;
+    }
 
-    reportSummary.value = {
-      pending: data.stats?.pending_reports ?? 0,
-      resolved: data.resolvedReports ?? 0,
-      dismissed: data.dismissedReports ?? 0
-    };
+    if (data.stats) stats.value = data.stats;
 
     users.value = data.users ?? [];
     totalPagesUsers.value = Math.max(1, Number(data.totalPagesUsers ?? 1));
@@ -90,54 +88,66 @@ async function loadDashboard() {
     reports.value = data.reports ?? [];
     totalPagesReports.value = Math.max(1, Number(data.totalPagesReports ?? 1));
 
+    // Precompila le note admin già salvate nel database
+    reports.value.forEach((rep) => {
+      if (adminNotes.value[rep.id_report] === undefined) {
+        adminNotes.value[rep.id_report] = rep.admin_notes || '';
+      }
+    });
+
     matches.value = data.matches ?? [];
     totalPagesMatches.value = Math.max(1, Number(data.totalPagesMatches ?? 1));
   } catch (err) {
-    showAlert('Errore nel caricamento delle statistiche.', 'danger');
+    showAlert('Errore di connessione con il server.', 'danger');
+  } finally {
+    caricamento.value = false;
   }
 }
 
-async function postAction(url, payload) {
-  const formData = new FormData();
-  Object.entries(payload).forEach(([key, val]) => {
-    if (val !== undefined && val !== null) formData.append(key, val);
-  });
+// Funzione generica per inviare azioni POST in formato JSON
+async function postAction(endpoint, payload) {
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'X-Requested-With': 'XMLHttpRequest',
-      'X-CSRF-TOKEN': getCsrfToken()
-    },
-    body: formData
-  });
-
-  const result = await res.json().catch(() => ({}));
-  if (result.success) {
-    showAlert(result.message || 'Operazione completata.', 'success');
-    await loadDashboard();
-  } else {
-    showAlert(result.message || 'Operazione non riuscita.', 'danger');
+    const result = await res.json().catch(() => ({}));
+    if (res.ok) {
+      showAlert(result.messaggio || 'Operazione completata.', 'success');
+      await loadDashboard();
+    } else {
+      showAlert(result.errore || 'Operazione non riuscita.', 'danger');
+    }
+  } catch (err) {
+    showAlert('Errore di rete durante l\'operazione.', 'danger');
   }
 }
 
 // Azioni utenti
-const banUser = (username) => postAction('/admin/ban', { user_id: username });
-const unbanUser = (username) => postAction('/admin/unban', { user_id: username });
+const banUser = (username) => postAction('/admin/ban', { username });
+const unbanUser = (username) => postAction('/admin/unban', { username });
 
 // Azioni segnalazioni
-const resolveReport = (id) =>
-  postAction(`/admin/reports/${id}/resolve`, { admin_notes: adminNotes.value[id] || '' });
+const resolveReport = (idReport) =>
+  postAction('/admin/reports/resolve', {
+    id_report: idReport,
+    admin_notes: adminNotes.value[idReport] || ''
+  });
 
-const dismissReport = (id) =>
-  postAction(`/admin/reports/${id}/dismiss`, { admin_notes: adminNotes.value[id] || '' });
+const dismissReport = (idReport) =>
+  postAction('/admin/reports/dismiss', {
+    id_report: idReport,
+    admin_notes: adminNotes.value[idReport] || ''
+  });
 
 // Azioni partite
-const forceCancelMatch = (matchId) =>
-  postAction('/admin/matches/force-cancel', { match_id: matchId });
-
-const deleteMatch = (matchId) =>
-  postAction('/admin/matches/delete', { match_id: matchId });
+const cancelMatch = (idMatch) => postAction('/admin/matches/cancel', { id_match: idMatch });
+const deleteMatch = (idMatch) => postAction('/admin/matches/delete', { id_match: idMatch });
 
 watch([userFilters, reportFilters, matchFilters], loadDashboard, { deep: true });
 onMounted(loadDashboard);
@@ -151,8 +161,13 @@ onMounted(loadDashboard);
         <h1 class="h3 mb-1">Profilo &amp; Statistiche Admin</h1>
         <p class="text-muted mb-0">Panoramica utenti, partite e segnalazioni</p>
       </div>
-      <button type="button" class="btn btn-outline-primary btn-sm" @click="loadDashboard">
-        Aggiorna dati
+      <button
+        type="button"
+        class="btn btn-outline-primary btn-sm"
+        :disabled="caricamento"
+        @click="loadDashboard"
+      >
+        {{ caricamento ? 'Aggiornamento...' : 'Aggiorna dati' }}
       </button>
     </div>
 
@@ -198,12 +213,11 @@ onMounted(loadDashboard);
             <div class="text-muted small">Segnalazioni in attesa</div>
             <div class="fs-3 fw-bold text-warning">{{ stats.pending_reports }}</div>
             <div class="small text-muted mt-1">
-              Risolte: {{ reportSummary.resolved }} · Archiviate: {{ reportSummary.dismissed }}
+              Risolte: {{ stats.resolved_reports }} · Archiviate: {{ stats.dismissed_reports }}
             </div>
           </div>
         </div>
       </div>
-
     </div>
 
     <!-- 2. Gestione Utenti -->
@@ -223,7 +237,7 @@ onMounted(loadDashboard);
             <select v-model="userFilters.role" class="form-select form-select-sm">
               <option value="">Tutti i ruoli</option>
               <option value="user">user</option>
-              <option value="super_admin">super_admin</option>
+              <option value="admin">admin</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -263,22 +277,22 @@ onMounted(loadDashboard);
               <tr v-if="!users.length">
                 <td colspan="6" class="text-center text-muted py-3">Nessun utente trovato.</td>
               </tr>
-              <tr v-for="u in users" :key="u.username">
+              <tr v-for="u in users" :key="u.id_user">
                 <td class="fw-semibold">@{{ u.username }}</td>
                 <td>
-                  <div>{{ u.name }}</div>
-                  <div class="small text-muted">{{ u.email }}</div>
+                  <div>{{ u.name }} {{ u.surname }}</div>
+                  <div class="small text-muted">{{ u.mail }}</div>
                 </td>
                 <td><span class="badge text-bg-light border text-dark">{{ u.role }}</span></td>
                 <td>{{ u.weather_cancels ?? 0 }}</td>
                 <td>
-                  <span v-if="u.is_banned" class="badge text-bg-danger">Bannato</span>
+                  <span v-if="Number(u.is_banned) === 1" class="badge text-bg-danger">Bannato</span>
                   <span v-else class="badge text-bg-success">Attivo</span>
                 </td>
                 <td class="text-end">
                   <div class="btn-group btn-group-sm">
                     <button
-                      v-if="!u.is_banned"
+                      v-if="Number(u.is_banned) === 0"
                       type="button"
                       class="btn btn-outline-danger"
                       @click="banUser(u.username)"
@@ -361,8 +375,8 @@ onMounted(loadDashboard);
               <tr v-if="!reports.length">
                 <td colspan="5" class="text-center text-muted py-3">Nessuna segnalazione.</td>
               </tr>
-              <tr v-for="rep in reports" :key="rep.id">
-                <td>#{{ rep.id }}</td>
+              <tr v-for="rep in reports" :key="rep.id_report">
+                <td>#{{ rep.id_report }}</td>
                 <td>
                   <div class="fw-semibold">{{ rep.reason }}</div>
                   <div class="small text-muted">{{ rep.description }}</div>
@@ -372,7 +386,7 @@ onMounted(loadDashboard);
                 <td>
                   <div class="d-flex flex-column flex-md-row gap-2">
                     <input
-                      v-model="adminNotes[rep.id]"
+                      v-model="adminNotes[rep.id_report]"
                       type="text"
                       class="form-control form-control-sm"
                       placeholder="Note admin..."
@@ -381,14 +395,14 @@ onMounted(loadDashboard);
                       <button
                         type="button"
                         class="btn btn-success"
-                        @click="resolveReport(rep.id)"
+                        @click="resolveReport(rep.id_report)"
                       >
                         Risolvi
                       </button>
                       <button
                         type="button"
                         class="btn btn-outline-secondary"
-                        @click="dismissReport(rep.id)"
+                        @click="dismissReport(rep.id_report)"
                       >
                         Ignora
                       </button>
@@ -440,10 +454,10 @@ onMounted(loadDashboard);
           <div class="col-md-3">
             <select v-model="matchFilters.status_match" class="form-select form-select-sm">
               <option value="">Tutti gli stati</option>
-              <option value="open">Aperte</option>
-              <option value="full">Complete</option>
-              <option value="finished">Finite</option>
-              <option value="cancelled">Annullate</option>
+              <option value="programmed">Programmate</option>
+              <option value="playing">In corso</option>
+              <option value="ended">Finite</option>
+              <option value="canceled">Annullate</option>
             </select>
           </div>
           <div class="col-md-3">
@@ -454,12 +468,12 @@ onMounted(loadDashboard);
             />
           </div>
           <div class="col-md-2">
-            <input
-              v-model="matchFilters.format_match"
-              type="text"
-              class="form-control form-control-sm"
-              placeholder="Formato (es. 5v5)"
-            />
+            <select v-model="matchFilters.format_match" class="form-select form-select-sm">
+              <option value="">Tutti i formati</option>
+              <option value="5v5">5v5</option>
+              <option value="7v7">7v7</option>
+              <option value="11v11">11v11</option>
+            </select>
           </div>
         </div>
 
@@ -468,7 +482,7 @@ onMounted(loadDashboard);
             <thead class="table-light">
               <tr>
                 <th>#</th>
-                <th>Luogo</th>
+                <th>Luogo / Data</th>
                 <th>Host</th>
                 <th>Stato</th>
                 <th class="text-end">Azioni</th>
@@ -478,25 +492,28 @@ onMounted(loadDashboard);
               <tr v-if="!matches.length">
                 <td colspan="5" class="text-center text-muted py-3">Nessuna partita trovata.</td>
               </tr>
-              <tr v-for="m in matches" :key="m.id">
-                <td>#{{ m.id }}</td>
-                <td>{{ m.location }}</td>
+              <tr v-for="m in matches" :key="m.id_match">
+                <td>#{{ m.id_match }}</td>
+                <td>
+                  <div>{{ m.place }}</div>
+                  <div class="small text-muted">{{ m.date }} · {{ m.format }}</div>
+                </td>
                 <td>@{{ m.host_username }}</td>
                 <td><span class="badge text-bg-info">{{ m.status }}</span></td>
                 <td class="text-end">
                   <div class="btn-group btn-group-sm">
                     <button
-                      v-if="m.status !== 'cancelled'"
+                      v-if="m.status !== 'canceled'"
                       type="button"
                       class="btn btn-outline-warning"
-                      @click="forceCancelMatch(m.id)"
+                      @click="cancelMatch(m.id_match)"
                     >
                       Annulla
                     </button>
                     <button
                       type="button"
                       class="btn btn-outline-danger"
-                      @click="deleteMatch(m.id)"
+                      @click="deleteMatch(m.id_match)"
                     >
                       Elimina
                     </button>
