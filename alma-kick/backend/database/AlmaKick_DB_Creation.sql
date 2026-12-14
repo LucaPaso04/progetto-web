@@ -79,7 +79,10 @@ CREATE TABLE `user` (
     `phone` varchar(20) NOT NULL,
     `password` varchar(255) NOT NULL,
     `role` enum('user', 'admin') NOT NULL DEFAULT 'user',
+    `is_banned` int NOT NULL DEFAULT 0,
+    `weather_cancels` int NOT NULL DEFAULT 0,
     `register_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
 
     UNIQUE (friend_code),
     UNIQUE (username),
@@ -196,5 +199,28 @@ CREATE TABLE `rating` (
     ON DELETE CASCADE
     ON UPDATE CASCADE
 ) ENGINE=InnoDB 
+
+CREATE TABLE `report` (
+    `id_report` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `id_reporter` int NOT NULL,
+    `id_reported_user` int NOT NULL,
+    `reason` varchar(100) NOT NULL,
+    `description` text DEFAULT NULL,
+    `status` enum('pending', 'resolved', 'dismissed') NOT NULL DEFAULT 'pending',
+    `admin_notes` varchar(255) DEFAULT NULL,
+    `report_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT `fk_report_reporter`
+    FOREIGN KEY (`id_reporter`)
+    REFERENCES `user` (`id_user`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+
+    CONSTRAINT `fk_report_reported`
+    FOREIGN KEY (`id_reported_user`)
+    REFERENCES `user` (`id_user`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4 
 COLLATE=utf8mb4_unicode_ci;
