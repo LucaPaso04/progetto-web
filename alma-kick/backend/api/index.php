@@ -27,6 +27,10 @@ require_once __DIR__ . '/../controllers/login_controller.php';
 require_once __DIR__ . '/../repositories/matches_repository.php';
 require_once __DIR__ . '/../controllers/matches_controller.php';
 
+//Rotte per admin
+require_once __DIR__ . '/../repositories/admin_repository.php';
+require_once __DIR__ . '/../controllers/admin_controller.php';
+
 //prende POST,GET,PUT o DELETE dalla richiesta del server
 $method = $_SERVER['REQUEST_METHOD'];
 //prende l'indirizzo chiamato dal client
@@ -80,7 +84,70 @@ try{
             }
             $controller = new MatchesController(new MatchesRepository($conn));
             $controller->show($id);
-            break; 
+            break;
+        //Statistiche dashboad admin
+        case 'admin/data':
+             if ($method !== 'GET') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->dashboard();
+            break;
+        //Ban user
+        case 'admin/ban':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->setBan(1);
+            break;
+        //Sbanna utente
+        case 'admin/unban':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->setBan(0);
+            break;
+        //Risolvi segnalazione
+        case 'admin/reports/resolve':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->handleReport('resolved');
+            break;
+        //Archivia segnalazione
+        case 'admin/reports/dismiss':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->handleReport('dismissed');
+            break;
+        //Annulla partita
+        case 'admin/matches/cancel':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->handleMatch('cancel');
+            break;
+        //Elimina partita
+        case 'admin/matches/delete':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new AdminController(new AdminRepository($conn));
+            $controller->handleMatch('delete');
+            break;
         default: 
             http_response_code(404);
             echo json_encode(['errore' => 'Metodo non esistente']);
