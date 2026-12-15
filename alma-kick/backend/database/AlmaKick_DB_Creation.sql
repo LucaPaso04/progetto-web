@@ -62,8 +62,9 @@ lo schema seguito è il seguente:
 CREATE DATABASE IF NOT EXISTS `almakick` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `almakick`;
 
+DROP TABLE IF EXISTS `report`;
 DROP TABLE IF EXISTS `rating`;
-DROP TABLE IF EXISTS `partecipation`;
+DROP TABLE IF EXISTS `participation`;
 DROP TABLE IF EXISTS `friendship`;
 DROP TABLE IF EXISTS `match`;
 DROP TABLE IF EXISTS `user`;
@@ -100,7 +101,7 @@ CREATE TABLE `friendship` (
     `request_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     UNIQUE (`id_requester`, `id_receiver`),
-    --CHECK (`id_requester` <> `id_receiver`), DA ERRORE DA CORREGGERE
+    /*CHECK (`id_requester` <> `id_receiver`), DA ERRORE DA CORREGGERE*/
 
     /*Per cancellare, e aggiornare i riferimenti dello user 
     all'id del requester */
@@ -178,7 +179,7 @@ CREATE TABLE `rating` (
     `rating_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     UNIQUE(`id_match`, `id_user_rated`, `id_user_rating`),
-    --CHECK (`id_user_rated` <> `id_user_rating`), DA ERRORE DA CORREGGERE
+    /*CHECK (`id_user_rated` <> `id_user_rating`), DA ERRORE DA CORREGGERE*/
     CHECK (`vote` BETWEEN 1 AND 10),
 
     CONSTRAINT `fk_match_rating`
@@ -198,7 +199,7 @@ CREATE TABLE `rating` (
     REFERENCES `user` (`id_user`)
     ON DELETE CASCADE
     ON UPDATE CASCADE
-) ENGINE=InnoDB 
+) ENGINE=InnoDB ;
 
 CREATE TABLE `report` (
     `id_report` int NOT NULL AUTO_INCREMENT PRIMARY KEY,

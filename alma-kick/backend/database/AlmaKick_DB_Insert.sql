@@ -12,7 +12,7 @@ SET @host_id = LAST_INSERT_ID();
 INSERT INTO `user`
     (`friend_code`, `username`, `name`, `surname`, `mail`, `phone`, `password`, `role`)
 VALUES
-    ('TEST002', 'marco_test', 'Marco', 'Bianchi', 'marco.test@example.com', '3332222222', 'test123', 'user');
+    ('TEST002', 'admin', 'admin', 'admin', 'admin@admin.com', '0123456789', '$2y$10$pCYn4jyxCKt7OqxbxpKZ1.DXfAJYKhHAtss/JqG4VHLtalz0P5BXC', 'admin');
 
 SET @player_id = LAST_INSERT_ID();
 
@@ -34,7 +34,7 @@ VALUES
 
 SET @match_two_id = LAST_INSERT_ID();
 
-INSERT INTO `partecipation`
+INSERT INTO `participation`
     (`id_match`, `id_user`, `team`, `status`, `goals`)
 VALUES
     (@match_one_id, @host_id, 'A', 'waiting', 0),

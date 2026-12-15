@@ -1,4 +1,11 @@
 <script setup>
+/*
+Credenziali per login:
+
+Mail admin@admin.com
+Password admin
+
+*/
 import { ref, onMounted, watch } from 'vue';
 
 // Prefisso configurato nel proxy di vite.config.js
