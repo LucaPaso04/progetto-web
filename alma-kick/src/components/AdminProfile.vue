@@ -7,8 +7,9 @@ Password admin
 
 */
 import { ref, onMounted, watch } from 'vue';
+import Popup from './Popup.vue';
 
-// Prefisso configurato nel proxy di vite.config.js
+// Prefisso configurato nel proxy di vite.config.js per le chiamate API
 const API_BASE = '/progetto-web/alma-kick/backend/api';
 
 // --- Stato statistiche principali ---
@@ -24,9 +25,13 @@ const stats = ref({
   dismissed_reports: 0
 });
 
-// --- Feedback / Messaggi ---
-const alertMessage = ref('');
-const alertType = ref('success');
+// --- Stato reattivo del Popup (sostituisce la notifica a banner alert) ---
+const popup = ref({
+  show: false,
+  title: '',
+  message: '',
+  type: 'info'
+});
 const caricamento = ref(false);
 
 // --- Utenti: filtri, ordinamento, paginazione e lista ---
@@ -62,9 +67,26 @@ const matchFilters = ref({
 });
 const totalPagesMatches = ref(1);
 
-function showAlert(msg, type = 'success') {
-  alertMessage.value = msg;
-  alertType.value = type;
+// Mostra il popup con messaggio, tipo visivo e titolo opzionale
+function showAlert(msg, type = 'success', title = '') {
+  const defaultTitles = {
+    success: 'Operazione completata',
+    danger: 'Errore',
+    warning: 'Attenzione',
+    info: 'Notifica'
+  };
+
+  popup.value = {
+    show: true,
+    title: title || defaultTitles[type] || 'Notifica',
+    message: msg,
+    type
+  };
+}
+
+// Nasconde il popup
+function closePopup() {
+  popup.value.show = false;
 }
 
 // Carica i dati completi della dashboard dal backend PHP
@@ -95,7 +117,7 @@ async function loadDashboard() {
     reports.value = data.reports ?? [];
     totalPagesReports.value = Math.max(1, Number(data.totalPagesReports ?? 1));
 
-    // Precompila le note admin già salvate nel database
+    // Precompila le note admin già salvate nel database senza sovrascrivere quelle modificate
     reports.value.forEach((rep) => {
       if (adminNotes.value[rep.id_report] === undefined) {
         adminNotes.value[rep.id_report] = rep.admin_notes || '';
@@ -111,8 +133,8 @@ async function loadDashboard() {
   }
 }
 
-// Funzione generica per inviare azioni POST in formato JSON
-async function postAction(endpoint, payload) {
+// Invia una richiesta POST in JSON e mostra il popup con l'esito
+async function postAction(endpoint, payload, options = {}) {
   try {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'POST',
@@ -125,21 +147,45 @@ async function postAction(endpoint, payload) {
 
     const result = await res.json().catch(() => ({}));
     if (res.ok) {
-      showAlert(result.messaggio || 'Operazione completata.', 'success');
+      showAlert(
+        result.messaggio || options.successMessage || 'Operazione completata.',
+        options.type || 'success',
+        options.title || ''
+      );
       await loadDashboard();
     } else {
       showAlert(result.errore || 'Operazione non riuscita.', 'danger');
     }
   } catch (err) {
-    showAlert('Errore di rete durante l\'operazione.', 'danger');
+    showAlert("Errore di rete durante l'operazione.", 'danger');
   }
 }
 
-// Azioni utenti
-const banUser = (username) => postAction('/admin/ban', { username });
-const unbanUser = (username) => postAction('/admin/unban', { username });
+// Banna un utente tramite username e apre il popup di conferma
+const banUser = (username) =>
+  postAction(
+    '/admin/ban',
+    { username },
+    {
+      title: 'Utente bannato',
+      type: 'warning',
+      successMessage: `L'utente @${username} è stato bannato.`
+    }
+  );
 
-// Azioni segnalazioni
+// Riabilita un utente precedentemente bannato e apre il popup di conferma
+const unbanUser = (username) =>
+  postAction(
+    '/admin/unban',
+    { username },
+    {
+      title: 'Utente riabilitato',
+      type: 'success',
+      successMessage: `L'utente @${username} è stato riabilitato.`
+    }
+  );
+
+// Risolve o archivia una segnalazione includendo le note dell'admin
 const resolveReport = (idReport) =>
   postAction('/admin/reports/resolve', {
     id_report: idReport,
@@ -152,11 +198,14 @@ const dismissReport = (idReport) =>
     admin_notes: adminNotes.value[idReport] || ''
   });
 
-// Azioni partite
+// Annulla o elimina una partita
 const cancelMatch = (idMatch) => postAction('/admin/matches/cancel', { id_match: idMatch });
 const deleteMatch = (idMatch) => postAction('/admin/matches/delete', { id_match: idMatch });
 
+// Ricarica la dashboard al variare di filtri, ordinamento o pagina
 watch([userFilters, reportFilters, matchFilters], loadDashboard, { deep: true });
+
+// Carica i dati iniziali all'avvio
 onMounted(loadDashboard);
 </script>
 
@@ -178,15 +227,15 @@ onMounted(loadDashboard);
       </button>
     </div>
 
-    <!-- Messaggio esito -->
-    <div
-      v-if="alertMessage"
-      :class="`alert alert-${alertType} alert-dismissible fade show`"
-      role="alert"
-    >
-      {{ alertMessage }}
-      <button type="button" class="btn-close" @click="alertMessage = ''"></button>
-    </div>
+    <!-- Popup modale al posto del vecchio banner alert -->
+    <Popup
+      :show="popup.show"
+      :title="popup.title"
+      :message="popup.message"
+      :type="popup.type"
+      confirm-text="Chiudi"
+      @close="closePopup"
+    />
 
     <!-- 1. KPI Principali -->
     <div class="row g-3 mb-4">
