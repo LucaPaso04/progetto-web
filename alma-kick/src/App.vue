@@ -28,10 +28,15 @@
     '/Admin' : AdminProfile
   }
 
-  const currentPath = ref(window.location.hash)
+  if(!window.location.hash){
+    window.location.hash = '#/';
+  }
+
+  //Route base a pagina welcome
+  const currentPath = ref(window.location.hash || '#/');
 
   function updatePath(){
-    currentPath.value = window.location.hash;
+    currentPath.value = window.location.hash || '#/';
   }
 
   //Eseguito ogni volta che il componente viene montato nel DOM
@@ -44,9 +49,11 @@
     window.removeEventListener('hashchange', updatePath);
   });
 
+  /*
   window.addEventListener('hashchange', () => {
     currentPath.value = window.location.hash
   })
+  */
 
   // Computed property per ottenere l'ID della partita dalla route corrente
   const matchId = computed(() => {
