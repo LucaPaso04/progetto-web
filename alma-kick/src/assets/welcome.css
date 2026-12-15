@@ -24,16 +24,20 @@ header.hero, main, footer.site-footer, section {
   padding: 16px; 
 }
 .hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   text-align:center;
   padding:80px 24px;
-  background:#f1f8f5;
-  color:#0f172a;
-  min-height: 100vh;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
 }
 .hero .subhead {
-  color:#475569;
+  color: var(--bs-secondary-color);
   font-size:1.5rem;
-  margin:12px 0 24px
+  margin:12px 0 24px;
 }
 .btn {
   display:inline-block;
@@ -45,4 +49,14 @@ header.hero, main, footer.site-footer, section {
 .btn-primary {
   background:#0f766e;
   color:#fff
+}
+.buttons{
+  display: flex;
+  flex-direction: row;
+}
+@media (max-width: 400px){
+  .buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
 }

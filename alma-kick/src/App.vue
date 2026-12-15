@@ -73,7 +73,7 @@
 <template>
   <div id = app class="min-vh-100 d-flex flex-column">
     <Header />
-      <main class="flex-grow-1 d-flex flex-column">
+      <main class="flex-grow-1 d-flex flex-column main-content">
         <component :is="currentView" v-bind="matchId ? { matchId } : {}" />
       </main>
     <Footer />
