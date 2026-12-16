@@ -1,81 +1,219 @@
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
+import Popup from './Popup.vue'
 
-const stats = ref([
-  { label: 'Presenze', value: 42, cardClass: 'text-bg-primary', textClass: '' },
-  { label: 'Partite Organizzate', value: 15, cardClass: 'text-bg-success', textClass: '' },
-  { label: 'Gol Totali', value: 28, cardClass: 'text-bg-warning', textClass: 'text-dark' },
-])
+const API_BASE = '/progetto-web/alma-kick/backend/api'
+
+const loading = ref(false)
+const saving = ref(false)
+
+const popup = ref({
+  show: false,
+  title: '',
+  message: '',
+  type: 'info',
+})
+
+const stats = ref({
+  appearances: 0,
+  organized_matches: 0,
+  total_goals: 0,
+})
 
 const userInfo = ref({
-  name: 'Mario Rossi',
-  role: 'Attaccante',
-  phone: '+39 333 1234567',
+  username: '',
+  name: '',
+  surname: '',
+  phone: '',
+  role: '',
+  friend_code: '',
 })
 
 const credentialsForm = reactive({
-  email: 'mario.rossi@email.it',
+  email: '',
   password: '',
 })
 
-const feedbackMessage = ref('')
-const feedbackType = ref('success')
+const matches = ref([])
 
-const matches = ref([
-  {
-    id: 1,
-    date: '24/08/2026',
-    field: 'Campetto San Siro',
-    outcome: 'Vittoria (5-3)',
-    badgeClass: 'text-bg-success',
-    goals: 2,
-  },
-  {
-    id: 2,
-    date: '18/08/2026',
-    field: 'Polisportiva Lame',
-    outcome: 'Sconfitta (1-2)',
-    badgeClass: 'text-bg-danger',
-    goals: 0,
-  },
-])
+function showPopup(msg, type = 'success', title = '') {
+  const defaultTitles = {
+    success: 'Operazione completata',
+    danger: 'Errore',
+    warning: 'Attenzione',
+    info: 'Notifica',
+  }
 
-function handleSaveCredentials() {
-  // Qui potrai sostituire la logica mock con una chiamata fetch/axios verso il tuo endpoint
+  popup.value = {
+    show: true,
+    title: title || defaultTitles[type] || 'Notifica',
+    message: msg,
+    type,
+  }
+}
+
+function closePopup() {
+  popup.value.show = false
+}
+
+function getOutcomeBadge(match) {
+  if (match.match_status === 'canceled') {
+    return { label: 'Annullata', badgeClass: 'text-bg-warning' }
+  }
+  if (match.result_team_a === null || match.result_team_b === null) {
+    return { label: match.match_status, badgeClass: 'text-bg-secondary' }
+  }
+
+  const scoreText = `${match.result_team_a}-${match.result_team_b}`
+  const isTeamA = match.team === 'A'
+  const myGoals = isTeamA ? Number(match.result_team_a) : Number(match.result_team_b)
+  const oppGoals = isTeamA ? Number(match.result_team_b) : Number(match.result_team_a)
+
+  if (myGoals > oppGoals) {
+    return { label: `Vittoria (${scoreText})`, badgeClass: 'text-bg-success' }
+  }
+  if (myGoals < oppGoals) {
+    return { label: `Sconfitta (${scoreText})`, badgeClass: 'text-bg-danger' }
+  }
+  return { label: `Pareggio (${scoreText})`, badgeClass: 'text-bg-info' }
+}
+
+async function loadProfile() {
+  loading.value = true
+
+  try {
+    const res = await fetch(`${API_BASE}/user/profile`, {
+      credentials: 'include',
+    })
+    const data = await res.json()
+
+    if (!res.ok) {
+      showPopup(data.errore || 'Errore nel caricamento del profilo.', 'danger')
+      return
+    }
+
+    if (data.user) {
+      userInfo.value = {
+        username: data.user.username || '',
+        name: data.user.name || '',
+        surname: data.user.surname || '',
+        phone: data.user.phone || '',
+        role: data.user.role || '',
+        friend_code: data.user.friend_code || '',
+      }
+      credentialsForm.email = data.user.mail || ''
+    }
+
+    if (data.stats) {
+      stats.value = {
+        appearances: Number(data.stats.appearances ?? 0),
+        organized_matches: Number(data.stats.organized_matches ?? 0),
+        total_goals: Number(data.stats.total_goals ?? 0),
+      }
+    }
+
+    matches.value = data.matches ?? []
+  } catch (err) {
+    showPopup('Errore di connessione con il server.', 'danger')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSaveCredentials() {
   if (!credentialsForm.email.trim()) {
-    feedbackType.value = 'danger'
-    feedbackMessage.value = "L'email è obbligatoria."
+    showPopup("L'email è obbligatoria.", 'danger')
     return
   }
 
-  feedbackType.value = 'success'
-  feedbackMessage.value = credentialsForm.password
-    ? 'Email e password aggiornate.'
-    : 'Email aggiornata (password invariata).'
+  saving.value = true
+  try {
+    const res = await fetch(`${API_BASE}/user/credentials`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        mail: credentialsForm.email.trim(),
+        password: credentialsForm.password,
+      }),
+    })
 
-  credentialsForm.password = ''
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      showPopup(data.errore || 'Errore durante il salvataggio.', 'danger')
+      return
+    }
+
+    showPopup(
+      data.messaggio || 'Credenziali aggiornate.',
+      'success',
+      'Credenziali aggiornate'
+    )
+    credentialsForm.password = ''
+  } catch (err) {
+    showPopup('Errore di rete durante il salvataggio.', 'danger')
+  } finally {
+    saving.value = false
+  }
 }
+
+onMounted(loadProfile)
 </script>
 
 <template>
   <div class="container my-5">
-    <div class="row mb-4">
-      <div class="col-12">
-        <h2 class="fw-bold">Profilo Utente</h2>
+    <div class="row mb-4 align-items-center">
+      <div class="col">
+        <h2 class="fw-bold mb-0">Profilo Utente</h2>
+      </div>
+      <div class="col-auto">
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="loading"
+          @click="loadProfile"
+        >
+          {{ loading ? 'Caricamento...' : 'Aggiorna' }}
+        </button>
       </div>
     </div>
 
+    <Popup
+      :show="popup.show"
+      :title="popup.title"
+      :message="popup.message"
+      :type="popup.type"
+      confirm-text="Chiudi"
+      @close="closePopup"
+    />
+
     <!-- Sezione Statistiche -->
     <div class="row text-center mb-5">
-      <div
-        v-for="stat in stats"
-        :key="stat.label"
-        class="col-md-4 mb-3 mb-md-0"
-      >
-        <div class="card shadow-sm h-100" :class="stat.cardClass">
-          <div class="card-body" :class="stat.textClass">
-            <h5 class="card-title">{{ stat.label }}</h5>
-            <p class="card-text display-4 fw-bold">{{ stat.value }}</p>
+      <div class="col-md-4 mb-3 mb-md-0">
+        <div class="card shadow-sm h-100 text-bg-primary">
+          <div class="card-body">
+            <h5 class="card-title">Presenze</h5>
+            <p class="card-text display-4 fw-bold">{{ stats.appearances }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 mb-3 mb-md-0">
+        <div class="card shadow-sm h-100 text-bg-success">
+          <div class="card-body">
+            <h5 class="card-title">Partite Organizzate</h5>
+            <p class="card-text display-4 fw-bold">{{ stats.organized_matches }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card shadow-sm h-100 text-bg-warning">
+          <div class="card-body text-dark">
+            <h5 class="card-title">Gol Totali</h5>
+            <p class="card-text display-4 fw-bold">{{ stats.total_goals }}</p>
           </div>
         </div>
       </div>
@@ -89,31 +227,23 @@ function handleSaveCredentials() {
             Dettagli e Impostazioni
           </div>
           <div class="card-body">
-            <!-- Dati Anagrafici -->
             <h6 class="text-muted mb-3">Le tue informazioni</h6>
             <ul class="list-group list-group-flush mb-4">
               <li class="list-group-item px-0">
-                <strong>Nome:</strong> {{ userInfo.name }}
+                <strong>Nome:</strong> {{ userInfo.name }} {{ userInfo.surname }}
               </li>
               <li class="list-group-item px-0">
-                <strong>Ruolo:</strong> {{ userInfo.role }}
+                <strong>Username:</strong> @{{ userInfo.username }}
               </li>
               <li class="list-group-item px-0">
                 <strong>Telefono:</strong> {{ userInfo.phone }}
               </li>
+              <li v-if="userInfo.friend_code" class="list-group-item px-0">
+                <strong>Codice Amico:</strong> {{ userInfo.friend_code }}
+              </li>
             </ul>
 
-            <!-- Form Cambio Dati -->
             <h6 class="text-muted mb-3">Aggiorna Credenziali</h6>
-
-            <div
-              v-if="feedbackMessage"
-              class="alert"
-              :class="`alert-${feedbackType}`"
-              role="alert"
-            >
-              {{ feedbackMessage }}
-            </div>
 
             <form @submit.prevent="handleSaveCredentials">
               <div class="mb-3">
@@ -143,8 +273,8 @@ function handleSaveCredentials() {
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-primary w-100">
-                Salva Modifiche
+              <button type="submit" class="btn btn-primary w-100" :disabled="saving">
+                {{ saving ? 'Salvataggio...' : 'Salva Modifiche' }}
               </button>
             </form>
           </div>
@@ -169,18 +299,23 @@ function handleSaveCredentials() {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="match in matches" :key="match.id">
+                <tr v-if="!matches.length">
+                  <td colspan="5" class="text-center text-muted py-3">
+                    Nessuna partita trovata.
+                  </td>
+                </tr>
+                <tr v-for="match in matches" :key="match.id_match">
                   <td>{{ match.date }}</td>
-                  <td>{{ match.field }}</td>
+                  <td>{{ match.place }}</td>
                   <td>
-                    <span class="badge" :class="match.badgeClass">
-                      {{ match.outcome }}
+                    <span class="badge" :class="getOutcomeBadge(match).badgeClass">
+                      {{ getOutcomeBadge(match).label }}
                     </span>
                   </td>
                   <td>{{ match.goals }}</td>
                   <td>
                     <a
-                      :href="`match_details.php?id=${match.id}`"
+                      :href="`#/Match/${match.id_match}`"
                       class="btn btn-sm btn-outline-secondary"
                     >
                       Vedi
