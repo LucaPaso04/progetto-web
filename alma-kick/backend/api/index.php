@@ -31,6 +31,10 @@ require_once __DIR__ . '/../controllers/matches_controller.php';
 require_once __DIR__ . '/../repositories/admin_repository.php';
 require_once __DIR__ . '/../controllers/admin_controller.php';
 
+//Rotte per profilo utente
+require_once __DIR__ . '/../repositories/user_repository.php';
+require_once __DIR__ . '/../controllers/user_controller.php';
+
 //prende POST,GET,PUT o DELETE dalla richiesta del server
 $method = $_SERVER['REQUEST_METHOD'];
 //prende l'indirizzo chiamato dal client
@@ -147,6 +151,25 @@ try{
             }
             $controller = new AdminController(new AdminRepository($conn));
             $controller->handleMatch('delete');
+            break;
+        //Profilo utente autenticato
+        case 'user/profile':
+            if ($method !== 'GET') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new UserController(new UserRepository($conn));
+            $controller->profile();
+            break;
+
+        //Aggiornamento credenziali utente
+        case 'user/credentials':
+            if ($method !== 'POST') {
+                methodNotAllowed();
+                break;
+            }
+            $controller = new UserController(new UserRepository($conn));
+            $controller->updateCredentials();
             break;
         default: 
             http_response_code(404);
