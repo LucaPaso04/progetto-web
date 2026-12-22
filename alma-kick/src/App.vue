@@ -9,15 +9,27 @@
   import AdminProfile from './components/AdminProfile.vue';
   import NotFound from './components/NotFound.vue';
   import MatchDetail from './components/MatchDetail.vue';
+  import Home from './components/Home.vue';
 
-  const isLogged = ref('logged');
-  const user_type = ref('user');
-  localStorage.setItem('user_type', 'admin');
-  if(localStorage.getItem('user_type') === 'admin'){
-    user_type.value = "admin";
+  const currentUser = ref(null);
+
+  function handleLogin(userData) {
+    currentUser.value = userData;
   }
-  else{
-    user_type.value = "user";
+
+  // Funzione per verificare la sessione dell'utente
+  async function checkSession() {
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/user/profile', {
+        credentials: 'include',
+      });
+      if (response.ok) {
+        const data = await response.json();
+        currentUser.value = data.user;
+      }
+    } catch {
+      currentUser.value = null;
+    }
   }
 
   const routes = {
@@ -42,6 +54,7 @@
   //Eseguito ogni volta che il componente viene montato nel DOM
   onMounted(() => {
     window.addEventListener('hashchange', updatePath);
+    checkSession();
   });
 
   //Eseguito quando un componente viene rimosso dal DOM
@@ -65,16 +78,24 @@
   // Computed property per determinare quale componente visualizzare in base alla route corrente
   const currentView = computed(() => {
     if (matchId.value) return MatchDetail
-    return routes[currentPath.value.slice(1) || '/'] || NotFound
+    const path = currentPath.value.slice(1) || '/'
+    if (path === '/') {
+      return currentUser.value ? Home : Welcome
+    }
+    return routes[path] || NotFound
   })
 
 </script>
 
 <template>
   <div id = app class="min-vh-100 d-flex flex-column">
-    <Header />
+    <Header :user="currentUser" />
       <main class="flex-grow-1 d-flex flex-column main-content">
-        <component :is="currentView" v-bind="matchId ? { matchId } : {}" />
+          <component
+            :is="currentView"
+            v-bind="matchId ? { matchId } : {}"
+            @login-effettuato="handleLogin"
+          />
       </main>
     <Footer />
   </div>

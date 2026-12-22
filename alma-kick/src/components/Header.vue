@@ -1,5 +1,13 @@
 <script setup>
-      import ThemeToggle from './ThemeToggle.vue';
+    import ThemeToggle from './ThemeToggle.vue';
+
+    // Definizione delle proprietà del componente
+    defineProps({
+        user: {
+            type: Object,
+            default: null
+        }
+    })
 </script>
 
 <template>
@@ -15,17 +23,11 @@
                         <li class="nav-item">
                             <a class="nav-link active" aria-current="page" href="#/">Home</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Features</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Pricing</a>
-                        </li>
                     </ul>
                     <div class="ms-auto">
-                        <button class="btn btn-outline-secondary btn-sm m-1" id="btn-profile" type="button">
+                        <a class="btn btn-outline-secondary btn-sm m-1" id="btn-profile" type="button" :href="user ? (user.role === 'admin' ? '#/Admin' : '#/User') : '#/Login'">
                             <i class="bi bi-person-square"></i>
-                        </button>
+                        </a>
                         <ThemeToggle />
                     </div>
                 </div>
