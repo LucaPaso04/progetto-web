@@ -35,7 +35,7 @@ onMounted(loadMatches)
 </script>
 
 <template>
-    <div class="container py-4">
+    <div class="container py-4 flex-grow-1 d-flex flex-column">
         <h1 class="mb-4">Partite disponibili</h1>
 
         <p v-if="loading">Caricamento partite...</p>
@@ -53,5 +53,20 @@ onMounted(loadMatches)
                 @join="handleJoin"
             />
         </div>
+
+        <div class="sticky-bottom d-flex justify-content-end mt-auto pt-3">
+            <a
+                href="#/CreateMatch"
+                class="btn-create-match btn btn-primary btn-lg rounded-circle shadow d-inline-flex
+                align-items-center justify-content-center p-0"
+                aria-label="Crea nuova partita"
+            >
+                <i class="bi bi-plus-lg"></i>
+            </a>
+        </div>
     </div>
 </template>
+
+<style scoped>
+  @import '../assets/home.css';
+</style>
