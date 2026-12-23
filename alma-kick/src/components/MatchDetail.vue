@@ -21,7 +21,9 @@ async function loadMatch() {
   loading.value = true
   error.value = ''
   try {
-    const response = await fetch(`/alma-kick/backend/api/match?id=${props.matchId}`)
+    const response = await fetch(`/progetto-web/alma-kick/backend/api/match?id=${props.matchId}`, {
+      credentials: 'include',
+    })
     const data = await response.json()
 
     if (!response.ok) {
@@ -76,7 +78,6 @@ watch(() => props.matchId, loadMatch)
             <div class="col-sm-6 col-md-4"><strong>Data:</strong> {{ match.date }}</div>
             <div class="col-sm-6 col-md-4"><strong>Ora:</strong> {{ match.hour.slice(0, 5) }}</div>
             <div class="col-sm-6 col-md-4"><strong>Formato:</strong> {{ match.format }}</div>
-            <div class="col-sm-6 col-md-4"><strong>Giocatori max:</strong> {{ match.max_players }}</div>
             <div class="col-sm-6 col-md-4"><strong>Costo totale:</strong> &euro;{{ match.total_cost }}</div>
             <div
               v-if="match.result_team_a !== null && match.result_team_b !== null"

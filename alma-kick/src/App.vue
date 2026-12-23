@@ -10,6 +10,7 @@
   import NotFound from './components/NotFound.vue';
   import MatchDetail from './components/MatchDetail.vue';
   import Home from './components/Home.vue';
+  import CreateMatch from './components/CreateMatch.vue';
 
   const currentUser = ref(null);
 
@@ -37,7 +38,8 @@
     '/Login' : Login,
     '/Register' : Register,
     '/User': UserProfile,
-    '/Admin' : AdminProfile
+    '/Admin' : AdminProfile,
+    '/CreateMatch' : CreateMatch
   }
 
   if(!window.location.hash){

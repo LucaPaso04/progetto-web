@@ -50,7 +50,12 @@ class MatchesController
         $hour = trim($data['hour'] ?? '');
         $visibility = $data['visibility'] ?? 'public';
         $format = $data['format'] ?? '5v5';
-        $maxPlayers = (int)($data['max_players'] ?? 0);
+        $maxPlayers = match ($format) {
+            '5v5'   => 10,
+            '7v7'   => 14,
+            '11v11' => 22,
+            default => 0,
+        };
         $totalCost = (int)($data['total_cost'] ?? -1);
 
         // Validazione dei dati
@@ -78,15 +83,15 @@ class MatchesController
             return;
         }
 
-        if (!in_array($format, ['5v5', '7v7', '11v11'], true)) {
+        if ($maxPlayers === 0) {
             http_response_code(400);
             echo json_encode(['errore' => 'Formato non valido'], JSON_UNESCAPED_UNICODE);
             return;
         }
 
-        if ($maxPlayers < 2 || $totalCost < 0) {
+        if ($totalCost < 0) {
             http_response_code(400);
-            echo json_encode(['errore' => 'Numero giocatori o costo non validi'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['errore' => 'Costo non valido'], JSON_UNESCAPED_UNICODE);
             return;
         }
 
