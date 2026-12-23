@@ -27,8 +27,8 @@ class MatchesRepository
             FROM `match` m
             JOIN `user` u ON u.id_user = m.id_host
             WHERE m.visibility = 'public'
-              AND m.status = 'programmed'
-              AND m.date >= CURDATE()
+            AND m.status = 'programmed'
+            AND m.date >= CURDATE()
             ORDER BY m.date ASC, m.hour ASC
         ";
 
@@ -95,5 +95,53 @@ class MatchesRepository
         $stmt->close();
 
         return $participants;
+    }
+
+    // Crea una nuova partita e aggiunge l'host come partecipante nella squadra A
+    public function createMatch(int $idHost, string $date, string $hour, string $visibility, string $format,
+    string $place, int $maxPlayers, int $totalCost): int 
+    {
+        $this->conn->begin_transaction();
+
+        try {
+            // Inserisce la nuova partita nel database
+            $sql = "
+                INSERT INTO `match`
+                    (id_host, status, date, hour, visibility, format, place, max_players, total_cost)
+                VALUES
+                    (?, 'programmed', ?, ?, ?, ?, ?, ?, ?)
+            ";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param(
+                'isssssii',
+                $idHost,
+                $date,
+                $hour,
+                $visibility,
+                $format,
+                $place,
+                $maxPlayers,
+                $totalCost
+            );
+            $stmt->execute();
+            $idMatch = $this->conn->insert_id;
+            $stmt->close();
+
+            // Aggiunge l'host come partecipante nella squadra A
+            $sqlPart = "
+                INSERT INTO `participation` (id_match, id_user, team, status, goals)
+                VALUES (?, ?, 'A', 'waiting', 0)
+            ";
+            $stmtPart = $this->conn->prepare($sqlPart);
+            $stmtPart->bind_param('ii', $idMatch, $idHost);
+            $stmtPart->execute();
+            $stmtPart->close();
+
+            $this->conn->commit();
+            return $idMatch;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
     }
 }
