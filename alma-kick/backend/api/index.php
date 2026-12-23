@@ -1,184 +1,63 @@
 <?php
 
 /*
-In questo file vengono definite le varie rotte dell'applicativo
+    In questo file vengono definite le varie rotte dell'applicativo
 */
 
-function methodNotAllowed() : void{
+function methodNotAllowed(): void
+{
     http_response_code(405);
     echo json_encode(['errore' => 'Metodo non consentito'], JSON_UNESCAPED_UNICODE);
 }
 
 session_start();
-//definisce che la risposta è sempre JSON
+//Definisce l'intestazione della risposta come JSON
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../config/database.php';
 
-// Rotte per la registrazione
-require_once __DIR__ . '/../repositories/register_repository.php';
-require_once __DIR__ . '/../controllers/register_controller.php';
+// Definisce le rotte dell'API
+$routes = array_merge(
+    require __DIR__ . '/../routes/auth.php',
+    require __DIR__ . '/../routes/matches.php',
+    require __DIR__ . '/../routes/user.php',
+    require __DIR__ . '/../routes/admin.php'
+);
 
-//Rotte per il login
-require_once __DIR__ . '/../repositories/login_repository.php';
-require_once __DIR__ . '/../controllers/login_controller.php';
-
-//Rotte per le partite
-require_once __DIR__ . '/../repositories/matches_repository.php';
-require_once __DIR__ . '/../controllers/matches_controller.php';
-
-//Rotte per admin
-require_once __DIR__ . '/../repositories/admin_repository.php';
-require_once __DIR__ . '/../controllers/admin_controller.php';
-
-//Rotte per profilo utente
-require_once __DIR__ . '/../repositories/user_repository.php';
-require_once __DIR__ . '/../controllers/user_controller.php';
-
-//prende POST,GET,PUT o DELETE dalla richiesta del server
 $method = $_SERVER['REQUEST_METHOD'];
-//prende l'indirizzo chiamato dal client
+// Prende l'indirizzo chiamato dal client
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-//cartella dove si trova questo file rispetto alla root
+// Rimuove eventuali slash iniziali e finali
 $scriptDir = dirname($_SERVER['SCRIPT_NAME']);
-//estrae la route dall'url
+// Estrae la route dalla URI
 $route = trim(substr($uri, strlen($scriptDir)), '/');
 
+try {
+    // Controlla se la route esiste e se il metodo è consentito
+    $key = "$method /$route";
 
-try{
-    switch ($route) {
-        //Registrazione
-        case 'register':
-            if($method !== 'POST') {
-                methodNotAllowed();
+    // Se la route esiste, esegue la funzione corrispondente
+    if (isset($routes[$key])) {
+        $routes[$key]();
+    } else {
+        // Se la route non esiste, controlla se il metodo è consentito per quella route
+        $routeExists = false;
+        foreach (array_keys($routes) as $r) {
+            if (explode(' ', $r, 2)[1] === "/$route") {
+                $routeExists = true;
                 break;
             }
-            $controller = new RegisterController(new RegisterRepository($conn));
-            $controller->execute();
-            break;
-        //Login
-        case 'login':
-            if($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new LoginController(new LoginRepository($conn));
-            $controller->execute();
-            break;
-        //Incontri
-        case 'matches':
-            if ($method !== 'GET') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new MatchesController(new MatchesRepository($conn));
-            $controller->execute();
-            break;
-        //Incontro
-        case 'match':
-            if ($method !== 'GET') {
-                methodNotAllowed();
-                break;
-            }
-            // Recupera l'ID della partita dai parametri della query string
-            $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-            if (!$id) {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new MatchesController(new MatchesRepository($conn));
-            $controller->show($id);
-            break;
-        //Statistiche dashboad admin
-        case 'admin/data':
-             if ($method !== 'GET') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->dashboard();
-            break;
-        //Ban user
-        case 'admin/ban':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->setBan(1);
-            break;
-        //Sbanna utente
-        case 'admin/unban':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->setBan(0);
-            break;
-        //Risolvi segnalazione
-        case 'admin/reports/resolve':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->handleReport('resolved');
-            break;
-        //Archivia segnalazione
-        case 'admin/reports/dismiss':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->handleReport('dismissed');
-            break;
-        //Annulla partita
-        case 'admin/matches/cancel':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->handleMatch('cancel');
-            break;
-        //Elimina partita
-        case 'admin/matches/delete':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new AdminController(new AdminRepository($conn));
-            $controller->handleMatch('delete');
-            break;
-        //Profilo utente autenticato
-        case 'user/profile':
-            if ($method !== 'GET') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new UserController(new UserRepository($conn));
-            $controller->profile();
-            break;
+        }
 
-        //Aggiornamento credenziali utente
-        case 'user/credentials':
-            if ($method !== 'POST') {
-                methodNotAllowed();
-                break;
-            }
-            $controller = new UserController(new UserRepository($conn));
-            $controller->updateCredentials();
-            break;
-        default: 
+        if ($routeExists) {
+            methodNotAllowed();
+        } else {
             http_response_code(404);
-            echo json_encode(['errore' => 'Metodo non esistente']);
-            break;
+            echo json_encode(['errore' => 'Metodo non esistente'], JSON_UNESCAPED_UNICODE);
+        }
     }
-} catch (Throwable $e){
+} catch (Throwable $e) {
     $status = ($e->getCode() === 1062) ? 409 : 500;
     http_response_code($status);
     echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
 }
-?>

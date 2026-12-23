@@ -1,0 +1,21 @@
+<?php
+
+require_once __DIR__ . '/../repositories/matches_repository.php';
+require_once __DIR__ . '/../controllers/matches_controller.php';
+
+return [
+    // Rotta per ottenere tutte le partite
+    'GET /matches'         => fn() => (new MatchesController(new MatchesRepository($conn)))->execute(),
+    // Rotta per creare una nuova partita
+    'POST /matches/create' => fn() => (new MatchesController(new MatchesRepository($conn)))->create(),
+    // Rotta per ottenere i dettagli di una partita specifica
+    'GET /match'           => function () use ($conn) {
+        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if (!$id) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'ID partita non valido'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        (new MatchesController(new MatchesRepository($conn)))->show($id);
+    },
+];
