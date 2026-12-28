@@ -1,64 +1,155 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import MatchCard from './MatchCard.vue'
+    import { onMounted, reactive, ref } from 'vue'
+    import MatchCard from './MatchCard.vue'
 
-const matches = ref([])
-const loading = ref(true)
-const error = ref('')
+    // Numero massimo di partite da visualizzare per pagina
+    const LIMIT = 6
+    // Stato reattivo per le partite a cui l'utente è iscritto
+    const enrolled = reactive({ items: [], page: 1, totalPages: 1, loading: true })
+    // Stato reattivo per le partite disponibili
+    const available = reactive({ items: [], page: 1, totalPages: 1, loading: true })
+    const error = ref('')
 
-// Funzione per caricare le partite disponibili
-async function loadMatches() {
-    try {
-        const response = await fetch('/progetto-web/alma-kick/backend/api/matches', {
-        credentials: 'include',
+    // Funzione per caricare le partite da una sezione specifica
+    async function loadSection(section, isEnrolled, page = 1) {
+        section.loading = true
+        try {
+            // Imposta il flag per determinare se caricare le partite iscritte o disponibili
+                const flag = isEnrolled ? 1 : 0
+                const response = await fetch(
+                `/progetto-web/alma-kick/backend/api/matches?enrolled=${flag}&page=${page}&limit=${LIMIT}`,
+                { credentials: 'include' }
+            )
+            const data = await response.json()
+
+            if (!response.ok) {
+                throw new Error(data.errore || 'Errore nel caricamento delle partite')
+            }
+
+            // Aggiorna lo stato della sezione con i dati ricevuti
+            section.items = data.matches
+            section.page = data.page
+            section.totalPages = data.total_pages
+        } catch (err) {
+            error.value = err.message || 'Errore nel caricamento delle partite'
+        } finally {
+            section.loading = false
+        }
+    }
+
+    function handleJoin(matchId) {
+        console.log('Iscrizione richiesta per la partita:', matchId)
+    }
+
+    // Carica le partite iscritte e disponibili al montaggio del componente
+    onMounted(() => {
+        loadSection(enrolled, true, 1)
+        loadSection(available, false, 1)
     })
-    const data = await response.json()
-
-    if (!response.ok) {
-        throw new Error(data.errore || 'Errore nel caricamento delle partite')
-    }
-
-        matches.value = data
-    } catch (err) {
-        error.value = err.message || 'Errore nel caricamento delle partite'
-    } finally {
-        loading.value = false
-    }
-}
-
-// TODO: Funzione per gestire l'iscrizione a una partita
-function handleJoin(matchId) {
-    console.log('Iscrizione richiesta per la partita:', matchId)
-}
-
-onMounted(loadMatches)
 </script>
 
 <template>
     <div class="container py-4 flex-grow-1 d-flex flex-column">
-        <h1 class="mb-4">Partite disponibili</h1>
-
-        <p v-if="loading">Caricamento partite...</p>
-        <div v-else-if="error" class="alert alert-danger" role="alert">
+        <div v-if="error" class="alert alert-danger" role="alert">
             {{ error }}
         </div>
-        <p v-else-if="matches.length === 0">Non ci sono partite disponibili.</p>
 
-        <div v-else class="row g-3">
-            <MatchCard
-                v-for="match in matches"
-                :key="match.id_match"
-                :match="match"
-                :is-enrolled="false"
-                @join="handleJoin"
-            />
-        </div>
+        <!-- Sezione partite iscritte -->
+        <section class="mb-5">
+            <h2 class="mb-3">Le tue partite</h2>
+            <p v-if="enrolled.loading">Caricamento...</p>
+            <p v-else-if="enrolled.items.length === 0" class="text-body-secondary">
+                Non sei ancora iscritto a nessuna partita.
+            </p>
+            <div v-else class="row g-3">
+                <MatchCard
+                    v-for="match in enrolled.items"
+                    :key="match.id_match"
+                    :match="match"
+                    :is-enrolled="true"
+                    @join="handleJoin"
+                />
+            </div>
+
+            <nav v-if="enrolled.totalPages > 1" class="mt-3" aria-label="Navigazione tra le pagine delle partite iscritte">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item" :class="{ disabled: enrolled.page <= 1 }">
+                        <button
+                            class="page-link"
+                            type="button"
+                            @click="loadSection(enrolled, true, enrolled.page - 1)"
+                        >
+                            &laquo;
+                        </button>
+                    </li>
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            {{ enrolled.page }} / {{ enrolled.totalPages }}
+                        </span>
+                    </li>
+                    <li class="page-item" :class="{ disabled: enrolled.page >= enrolled.totalPages }">
+                        <button
+                            class="page-link"
+                            type="button"
+                            @click="loadSection(enrolled, true, enrolled.page + 1)"
+                        >
+                            &raquo;
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+        </section>
+
+        <!-- Sezione partite disponibili -->
+        <section class="mb-4">
+            <h2 class="mb-3">Partite disponibili</h2>
+            <p v-if="available.loading">Caricamento...</p>
+            <p v-else-if="available.items.length === 0" class="text-body-secondary">
+                Non ci sono altre partite disponibili.
+            </p>
+            <div v-else class="row g-3">
+                <MatchCard
+                    v-for="match in available.items"
+                    :key="match.id_match"
+                    :match="match"
+                    :is-enrolled="false"
+                    @join="handleJoin"
+                />
+            </div>
+
+            <nav v-if="available.totalPages > 1" class="mt-3" aria-label="Navigazione tra le pagine delle partite disponibili">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item" :class="{ disabled: available.page <= 1 }">
+                        <button
+                            class="page-link"
+                            type="button"
+                            @click="loadSection(available, false, available.page - 1)"
+                        >
+                            &laquo;
+                        </button>
+                    </li>
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            {{ available.page }} / {{ available.totalPages }}
+                        </span>
+                    </li>
+                    <li class="page-item" :class="{ disabled: available.page >= available.totalPages }">
+                        <button
+                            class="page-link"
+                            type="button"
+                            @click="loadSection(available, false, available.page + 1)"
+                        >
+                            &raquo;
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+        </section>
 
         <div class="sticky-bottom d-flex justify-content-end mt-auto pt-3">
             <a
                 href="#/CreateMatch"
-                class="btn-create-match btn btn-primary btn-lg rounded-circle shadow d-inline-flex
-                align-items-center justify-content-center p-0"
+                class="btn-create-match btn btn-primary btn-lg rounded-circle shadow d-inline-flex align-items-center justify-content-center p-0"
                 aria-label="Crea nuova partita"
             >
                 <i class="bi bi-plus-lg"></i>
@@ -68,5 +159,5 @@ onMounted(loadMatches)
 </template>
 
 <style scoped>
-  @import '../assets/home.css';
+    @import '../assets/home.css';
 </style>

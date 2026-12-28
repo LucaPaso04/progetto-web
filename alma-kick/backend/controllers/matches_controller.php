@@ -11,10 +11,28 @@ class MatchesController
 
     public function execute(): void
     {
-        // Recupera tutte le partite pubbliche programmate a partire dalla data odierna
-        $matches = $this->matchesRepository->getPublicUpcomingMatches();
+        // Recupera l'ID dell'utente dalla sessione
+        $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
+        // Recupera se l'utente è iscritto o meno alla partite
+        $enrolled = ($_GET['enrolled'] ?? '0') === '1';
+        //Recupera la pagina corrente
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        // Imposta un limite massimo di 24 partite per pagina e un minimo di 1
+        $limit = max(1, min(24, (int)($_GET['limit'] ?? 6)));
+        // Calcola l'offset per la paginazione
+        $offset = ($page - 1) * $limit;
 
-        echo json_encode($matches, JSON_UNESCAPED_UNICODE);
+        // Recupera le partite future (iscritte o disponibili) e il totale delle partite
+        $matches = $this->matchesRepository->getUpcomingMatches($idUser, $enrolled, $limit, $offset);
+        $total = $this->matchesRepository->countUpcomingMatches($idUser, $enrolled);
+        $totalPages = max(1, (int)ceil($total / $limit));
+
+        // Restituisce la risposta JSON con le partite, la pagina corrente e il numero totale di pagine
+        echo json_encode([
+            'matches' => $matches,
+            'page' => $page,
+            'total_pages' => $totalPages,
+        ], JSON_UNESCAPED_UNICODE);
     }
 
     public function show(int $idMatch): void

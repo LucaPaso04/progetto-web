@@ -39,17 +39,18 @@ const isPrivate = computed(() => props.match.visibility === 'private')
         <div class="d-flex gap-2 mt-auto">
           <a
             :href="`#/Match/${match.id_match}`"
-            class="btn btn-outline-secondary"
+            class="btn btn-secondary"
+            :class ="{ 'flex-grow-1': isEnrolled }"
           >
             Dettagli
           </a>
           <button
+            v-if="!isEnrolled"
             type="button"
             class="btn btn-primary flex-grow-1"
-            :disabled="isEnrolled"
             @click="emit('join', match.id_match)"
           >
-            {{ isEnrolled ? 'Iscritto' : 'Iscriviti' }}
+            Iscriviti
           </button>
         </div>
       </div>
