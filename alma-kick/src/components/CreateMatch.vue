@@ -1,56 +1,73 @@
 <script setup>
-import { ref, watch } from 'vue'
+  import { ref } from 'vue'
+  import Popup from './Popup.vue'
 
-const place = ref('')
-const date = ref('')
-const hour = ref('')
-const format = ref('5v5')
-const visibility = ref('public')
-const totalCost = ref(0)
+  const place = ref('')
+  const date = ref('')
+  const hour = ref('')
+  const format = ref('5v5')
+  const visibility = ref('public')
+  const totalCost = ref(0)
 
-const loading = ref(false)
-const error = ref('')
+  const loading = ref(false)
 
-const defaultPlayers = {
-  '5v5': 10,
-  '7v7': 14,
-  '11v11': 22,
-}
-
-async function createMatch() {
-  error.value = ''
-  loading.value = true
-
-  try {
-    const response = await fetch('/progetto-web/alma-kick/backend/api/matches/create', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        place: place.value.trim(),
-        date: date.value,
-        hour: hour.value,
-        format: format.value,
-        visibility: visibility.value,
-        total_cost: Number(totalCost.value),
-      }),
-    })
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(data.errore || 'Errore nella creazione della partita')
-    }
-
-    window.location.hash = `#/Match/${data.id_match}`
-  } catch (err) {
-    error.value = err.message || 'Errore nella creazione della partita'
-  } finally {
-    loading.value = false
+  const defaultPlayers = {
+    '5v5': 10,
+    '7v7': 14,
+    '11v11': 22,
   }
-}
+
+  const popup = ref({ show: false, title: '', message: '', type: 'info' })
+  const createdMatchId = ref(null)
+
+  function showPopup(message, type = 'info', title = '') {
+      popup.value = { show: true, title, message, type }
+  }
+
+  //Funzione per gestire la chiusura del popup e reindirizzare alla pagina della partita appena creata
+  function handlePopupClose() {
+    popup.value.show = false
+    if (createdMatchId.value) {
+      window.location.hash = `#/Match/${createdMatchId.value}`
+    }
+  }
+
+  // Funzione per creare una nuova partita
+  async function createMatch() {
+    loading.value = true
+
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/matches/create', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          place: place.value.trim(),
+          date: date.value,
+          hour: hour.value,
+          format: format.value,
+          visibility: visibility.value,
+          total_cost: Number(totalCost.value),
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.errore || 'Errore nella creazione della partita')
+      }
+      
+      // Salva l'ID della partita appena creata per il reindirizzamento
+      createdMatchId.value = data.id_match
+      showPopup('La partita è stata creata con successo.', 'success', 'Partita creata')
+    } catch (err) {
+      showPopup(err.message || 'Errore nella creazione della partita', 'danger', 'Errore')
+    } finally {
+      loading.value = false
+    }
+  }
 </script>
 
 <template>
@@ -117,15 +134,19 @@ async function createMatch() {
             </div>
           </div>
 
-          <div v-if="error" class="alert alert-danger" role="alert">
-            {{ error }}
-          </div>
-
           <button type="submit" class="btn btn-primary" :disabled="loading">
             {{ loading ? 'Creazione...' : 'Crea partita' }}
           </button>
         </form>
       </div>
     </div>
+
+      <Popup
+      :show="popup.show"
+      :title="popup.title"
+      :message="popup.message"
+      :type="popup.type"
+      @close="handlePopupClose"
+    />
   </div>
 </template>

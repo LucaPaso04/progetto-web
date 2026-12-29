@@ -37,6 +37,9 @@ class MatchesController
 
     public function show(int $idMatch): void
     {
+        // Recupera l'ID dell'utente dalla sessione
+        $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
+
         // Recupera i dettagli di una singola partita tramite ID
         $match = $this->matchesRepository->getMatchById($idMatch);
 
@@ -46,6 +49,19 @@ class MatchesController
             return;
         }
 
+        // Verifica se l'utente è l'host della partita
+        $isHost = ($idUser > 0 && $idUser === (int)$match['id_host']);
+
+        // Controlla la visibilità della partita e se l'utente è autorizzato a visualizzarla
+        if ($match['visibility'] === 'private' && !$isHost && !$this->matchesRepository->areFriends($idUser, (int)$match['id_host']))
+        {
+            http_response_code(403);
+            echo json_encode(['errore' => 'Non sei autorizzato a visualizzare questa partita privata'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        // Campo per indicare se l'utente è l'host della partita
+        $match['is_host'] = $isHost;
         // Recupera i partecipanti della partita
         $match['participants'] = $this->matchesRepository->getMatchParticipants($idMatch);
         echo json_encode($match, JSON_UNESCAPED_UNICODE);
@@ -156,6 +172,64 @@ class MatchesController
         } catch (RuntimeException $e) {
             $code = in_array($e->getCode(), [403, 404, 409], true) ? $e->getCode() : 400;
             http_response_code($code);
+            echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    // Permette all'host di una partita di terminarla e salvare il risultato
+    public function finish(): void
+    {
+        $idHost = (int)($_SESSION['utente']['id_user'] ?? 0);
+        if ($idHost <= 0) {
+            http_response_code(401);
+            echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        $idMatch = (int)($data['id_match'] ?? 0);
+        $resultA = $data['result_team_a'] ?? null;
+        $resultB = $data['result_team_b'] ?? null;
+
+        if ($idMatch <= 0 || !is_numeric($resultA) || !is_numeric($resultB) || (int)$resultA < 0 || (int)$resultB < 0) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'Dati risultato non validi'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            $this->matchesRepository->finishMatch($idMatch, $idHost, (int)$resultA, (int)$resultB);
+            echo json_encode(['messaggio' => 'Risultato salvato'], JSON_UNESCAPED_UNICODE);
+        } catch (RuntimeException $e) {
+            http_response_code(403);
+            echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    // Permette all'host di una partita di annullarla
+    public function cancel(): void
+    {
+        $idHost = (int)($_SESSION['utente']['id_user'] ?? 0);
+        if ($idHost <= 0) {
+            http_response_code(401);
+            echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        $idMatch = (int)($data['id_match'] ?? 0);
+
+        if ($idMatch <= 0) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'ID partita non valido'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            $this->matchesRepository->cancelMatch($idMatch, $idHost);
+            echo json_encode(['messaggio' => 'Partita annullata'], JSON_UNESCAPED_UNICODE);
+        } catch (RuntimeException $e) {
+            http_response_code(403);
             echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
     }

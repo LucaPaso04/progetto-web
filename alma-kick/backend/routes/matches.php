@@ -20,4 +20,8 @@ return [
     },
     // Rotta per iscriversi a una partita
     'POST /matches/join' => fn() => (new MatchesController(new MatchesRepository($conn)))->join(),
+    // Rotta per terminare una partita
+    'POST /matches/finish' => fn() => (new MatchesController(new MatchesRepository($conn)))->finish(),
+    // Rotta per annullare una partita
+    'POST /matches/cancel' => fn() => (new MatchesController(new MatchesRepository($conn)))->cancel(),
 ];

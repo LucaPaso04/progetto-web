@@ -1,58 +1,114 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
+  import Popup from './Popup.vue'
 
-const props = defineProps({
-  matchId: { type: [String, Number], required: true },
-})
+  const props = defineProps({
+    matchId: { type: [String, Number], required: true },
+  })
 
-const match = ref(null)
-const loading = ref(true)
-const error = ref('')
+  const match = ref(null)
+  const loading = ref(true)
+  const error = ref('')
+  
+  // Stato per la gestione del risultato della partita
+  const resultA = ref(0)
+  const resultB = ref(0)
+  const actionLoading = ref(false)
 
-// Filtra i partecipanti in base alla squadra (A o B)
-const teamA = computed(() =>
-  (match.value?.participants || []).filter((p) => p.team === 'A')
-)
-const teamB = computed(() =>
-  (match.value?.participants || []).filter((p) => p.team === 'B')
-)
+  // Filtra i partecipanti in base alla squadra (A o B)
+  const teamA = computed(() =>
+    (match.value?.participants || []).filter((p) => p.team === 'A')
+  )
+  const teamB = computed(() =>
+    (match.value?.participants || []).filter((p) => p.team === 'B')
+  )
 
-async function loadMatch() {
-  loading.value = true
-  error.value = ''
-  try {
-    const response = await fetch(`/progetto-web/alma-kick/backend/api/match?id=${props.matchId}`, {
-      credentials: 'include',
-    })
-    const data = await response.json()
+  const popup = ref({ show: false, title: '', message: '', type: 'info' })
+  const confirmCancelOpen = ref(false)
 
-    if (!response.ok) {
-      throw new Error(data.errore || 'Errore nel caricamento della partita')
-    }
-
-    match.value = data
-  } catch (err) {
-    error.value = err.message || 'Errore nel caricamento della partita'
-  } finally {
-    loading.value = false
+  function showPopup(message, type = 'info', title = '') {
+    popup.value = { show: true, title, message, type }
   }
-}
 
-onMounted(loadMatch)
-watch(() => props.matchId, loadMatch)
+  async function loadMatch() {
+    loading.value = true
+    error.value = ''
+    try {
+      const response = await fetch(`/progetto-web/alma-kick/backend/api/match?id=${props.matchId}`, {
+        credentials: 'include',
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.errore || 'Errore nel caricamento della partita')
+      }
+
+      match.value = data
+    } catch (err) {
+      error.value = err.message || 'Errore nel caricamento della partita'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Funzione per salvare il risultato della partita
+  async function saveResult() {
+    actionLoading.value = true
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/matches/finish', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_match: match.value.id_match,
+          result_team_a: Number(resultA.value),
+          result_team_b: Number(resultB.value),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.errore || 'Errore nel salvataggio')
+      await loadMatch()
+      showPopup('Risultato salvato!', 'success')
+    } catch (err) {
+      showPopup(err.message || 'Errore nel salvataggio', 'danger')
+    } finally {
+      actionLoading.value = false
+    }
+  } 
+
+  // Funzione per annullare la partita
+  async function cancelMatch() {
+    confirmCancelOpen.value = false
+    actionLoading.value = true
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/matches/cancel', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_match: match.value.id_match }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.errore || "Errore nell'annullamento")
+      await loadMatch()
+      showPopup('Partita annullata.', 'info', 'Partita annullata')
+    } catch (err) {
+      showPopup(err.message || "Errore nell'annullamento", 'danger')
+    } finally {
+      actionLoading.value = false
+    }
+  }
+
+  onMounted(loadMatch)
+  watch(() => props.matchId, loadMatch)
 </script>
 
 <template>
   <div class="container py-4">
-    <a href="#/" class="btn btn-outline-secondary btn-sm mb-3">
+    <a href="#/" class="btn btn-secondary btn-sm mb-3">
       &larr; Torna alle partite
     </a>
 
     <p v-if="loading">Caricamento dettaglio partita...</p>
-
-    <div v-else-if="error" class="alert alert-danger" role="alert">
-      {{ error }}
-    </div>
 
     <div v-else-if="match">
       <div class="card mb-4">
@@ -88,6 +144,40 @@ watch(() => props.matchId, loadMatch)
           </div>
         </div>
       </div>
+
+      <div v-if="match.is_host && match.status === 'programmed'" class="card mb-4">
+        <div class="card-header">Gestione organizzatore</div>
+          <div class="card-body">
+            <form @submit.prevent="saveResult" class="row g-2 align-items-end mb-3">
+              <div class="col-4 col-sm-3">
+                <label class="form-label small mb-1">Gol Squadra A</label>
+                <input type="number" min="0" class="form-control" v-model="resultA" required />
+              </div>
+              <div class="col-4 col-sm-3">
+                <label class="form-label small mb-1">Gol Squadra B</label>
+                <input type="number" min="0" class="form-control" v-model="resultB" required />
+              </div>
+              <div class="col-auto">
+                <button type="submit" class="btn btn-success" :disabled="actionLoading">
+                  Salva risultato
+                </button>
+              </div>
+            </form>
+
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
+              :disabled="actionLoading"
+              @click="confirmCancelOpen = true"
+            >
+              Annulla partita
+            </button>
+
+            <div v-if="actionError" class="alert alert-danger mt-3 mb-0" role="alert">
+              {{ actionError }}
+            </div>
+          </div>
+        </div>
 
       <div class="row g-3">
         <div class="col-md-6">
@@ -129,5 +219,32 @@ watch(() => props.matchId, loadMatch)
         </div>
       </div>
     </div>
+
+    <!-- Popup notifiche -->
+    <Popup
+      :show="popup.show"
+      :title="popup.title"
+      :message="popup.message"
+      :type="popup.type"
+      @close="popup.show = false"
+    />
+
+    <!-- Popup conferma annullamento -->
+    <Popup
+      :show="confirmCancelOpen"
+      type="warning"
+      title="Conferma annullamento"
+      message="Sei sicuro di voler annullare la partita?"
+      @close="confirmCancelOpen = false"
+    >
+      <template #actions>
+        <button type="button" class="btn btn-sm btn-secondary" @click="confirmCancelOpen = false">
+          Indietro
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" @click="cancelMatch">
+          Annulla partita
+        </button>
+      </template>
+    </Popup>
   </div>
 </template>

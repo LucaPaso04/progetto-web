@@ -1,6 +1,7 @@
 <script setup>
     import { onMounted, reactive, ref } from 'vue'
     import MatchCard from './MatchCard.vue'
+    import Popup from './Popup.vue'
 
     // Numero massimo di partite da visualizzare per pagina
     const LIMIT = 6
@@ -8,7 +9,12 @@
     const enrolled = reactive({ items: [], page: 1, totalPages: 1, loading: true })
     // Stato reattivo per le partite disponibili
     const available = reactive({ items: [], page: 1, totalPages: 1, loading: true })
-    const error = ref('')
+
+    const popup = ref({ show: false, title: '', message: '', type: 'info' })
+
+    function showPopup(message, type = 'info', title = '') {
+        popup.value = { show: true, title, message, type }
+    }
 
     // Funzione per caricare le partite da una sezione specifica
     async function loadSection(section, isEnrolled, page = 1) {
@@ -31,7 +37,7 @@
             section.page = data.page
             section.totalPages = data.total_pages
         } catch (err) {
-            error.value = err.message || 'Errore nel caricamento delle partite'
+            showPopup(err.message || 'Errore nel caricamento delle partite', 'danger')
         } finally {
             section.loading = false
         }
@@ -39,7 +45,6 @@
 
     // Funzione per gestire l'iscrizione a una partita
     async function handleJoin(matchId) {
-        error.value = ''
         try {
             const response = await fetch('/progetto-web/alma-kick/backend/api/matches/join', {
                 method: 'POST',
@@ -64,8 +69,9 @@
                 loadSection(enrolled, true, enrolled.page),
                 loadSection(available, false, nextAvailablePage),
             ])
+            showPopup('Iscrizione completata!', 'success')
         } catch (err) {
-            error.value = err.message || "Errore durante l'iscrizione"
+            showPopup(err.message || "Errore durante l'iscrizione", 'danger')
         }
     }
 
@@ -78,10 +84,6 @@
 
 <template>
     <div class="container py-4 flex-grow-1 d-flex flex-column">
-        <div v-if="error" class="alert alert-danger" role="alert">
-            {{ error }}
-        </div>
-
         <!-- Sezione partite iscritte -->
         <section class="mb-5">
             <h2 class="mb-3">Le tue partite</h2>
@@ -183,6 +185,14 @@
                 <i class="bi bi-plus-lg"></i>
             </a>
         </div>
+
+        <Popup
+            :show="popup.show"
+            :title="popup.title"
+            :message="popup.message"
+            :type="popup.type"
+            @close="popup.show = false"
+        />
     </div>
 </template>
 

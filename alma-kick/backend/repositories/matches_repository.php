@@ -131,6 +131,7 @@ class MatchesRepository
         $sql = "
             SELECT
                 m.id_match,
+                m.id_host,
                 m.status,
                 m.date,
                 m.hour,
@@ -310,12 +311,48 @@ class MatchesRepository
         }
     }
 
+    // Permette all'host di terminare la partita e registrare i risultati
+    public function finishMatch(int $idMatch, int $idHost, int $resultA, int $resultB): void
+    {
+        $stmt = $this->conn->prepare("
+            UPDATE `match`
+            SET result_team_a = ?, result_team_b = ?, status = 'ended'
+            WHERE id_match = ? AND id_host = ? AND status = 'programmed'
+        ");
+        $stmt->bind_param('iiii', $resultA, $resultB, $idMatch, $idHost);
+        $stmt->execute();
+        $updated = $stmt->affected_rows;
+        $stmt->close();
+
+        if ($updated === 0) {
+            throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
+        }
+    }
+
+    // Permette all'host di annullare la partita
+    public function cancelMatch(int $idMatch, int $idHost): void
+    {
+        $stmt = $this->conn->prepare("
+            UPDATE `match`
+            SET status = 'canceled'
+            WHERE id_match = ? AND id_host = ? AND status = 'programmed'
+        ");
+        $stmt->bind_param('ii', $idMatch, $idHost);
+        $stmt->execute();
+        $updated = $stmt->affected_rows;
+        $stmt->close();
+
+        if ($updated === 0) {
+            throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
+        }
+    }
+
     /*
         METODI HELPER
     */
     
     // Verifica se due utenti sono amici
-    private function areFriends(int $idUserA, int $idUserB): bool
+    public function areFriends(int $idUserA, int $idUserB): bool
     {
         if ($idUserA <= 0 || $idUserB <= 0) {
             return false;
