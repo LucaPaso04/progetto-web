@@ -190,4 +190,79 @@ class MatchesRepository
             throw $e;
         }
     }
+
+    // Permette a un utente di unirsi a una partita, bilanciando automaticamente le squadre
+    public function joinMatch(int $idMatch, int $idUser): void
+    {
+        $this->conn->begin_transaction();
+
+        try {
+            // Verifica che la partita esista e sia aperta
+            $stmtMatch = $this->conn->prepare("
+                SELECT max_players, status, visibility, date
+                FROM `match`
+                WHERE id_match = ?
+                FOR UPDATE
+            ");
+            $stmtMatch->bind_param('i', $idMatch);
+            $stmtMatch->execute();
+            $match = $stmtMatch->get_result()->fetch_assoc();
+            $stmtMatch->close();
+
+            if (!$match || $match['status'] !== 'programmed' || $match['visibility'] !== 'public' || $match['date'] < date('Y-m-d')) {
+                throw new RuntimeException('Partita non disponibile', 404);
+            }
+
+            // Controlla se l'utente è già iscritto
+            $stmtCheck = $this->conn->prepare("
+                SELECT id_participation
+                FROM `participation`
+                WHERE id_match = ? AND id_user = ?
+            ");
+            $stmtCheck->bind_param('ii', $idMatch, $idUser);
+            $stmtCheck->execute();
+            $alreadyEnrolled = $stmtCheck->get_result()->fetch_assoc() !== null;
+            $stmtCheck->close();
+
+            if ($alreadyEnrolled) {
+                throw new RuntimeException('Sei già iscritto a questa partita', 409);
+            }
+
+            // Conta i partecipanti per squadra
+            $stmtCount = $this->conn->prepare("
+                SELECT
+                    SUM(team = 'A') AS count_a,
+                    SUM(team = 'B') AS count_b
+                FROM `participation`
+                WHERE id_match = ? AND status != 'refused'
+            ");
+            $stmtCount->bind_param('i', $idMatch);
+            $stmtCount->execute();
+            $counts = $stmtCount->get_result()->fetch_assoc();
+            $stmtCount->close();
+
+            $countA = (int)($counts['count_a'] ?? 0);
+            $countB = (int)($counts['count_b'] ?? 0);
+
+            if (($countA + $countB) >= (int)$match['max_players']) {
+                throw new RuntimeException('Partita al completo', 409);
+            }
+
+            // Bilancia le squadre automaticamente in base al numero di partecipanti
+            $team = ($countA <= $countB) ? 'A' : 'B';
+
+            $stmtInsert = $this->conn->prepare("
+                INSERT INTO `participation` (id_match, id_user, team, status, goals)
+                VALUES (?, ?, ?, 'waiting', 0)
+            ");
+            $stmtInsert->bind_param('iis', $idMatch, $idUser, $team);
+            $stmtInsert->execute();
+            $stmtInsert->close();
+
+            $this->conn->commit();
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
 }

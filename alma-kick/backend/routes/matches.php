@@ -18,4 +18,6 @@ return [
         }
         (new MatchesController(new MatchesRepository($conn)))->show($id);
     },
+    // Rotta per iscriversi a una partita
+    'POST /matches/join' => fn() => (new MatchesController(new MatchesRepository($conn)))->join(),
 ];

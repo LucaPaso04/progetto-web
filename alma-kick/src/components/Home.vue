@@ -37,8 +37,36 @@
         }
     }
 
-    function handleJoin(matchId) {
-        console.log('Iscrizione richiesta per la partita:', matchId)
+    // Funzione per gestire l'iscrizione a una partita
+    async function handleJoin(matchId) {
+        error.value = ''
+        try {
+            const response = await fetch('/progetto-web/alma-kick/backend/api/matches/join', {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ id_match: matchId }),
+            })
+
+            const data = await response.json()
+
+            if (!response.ok) {
+                throw new Error(data.errore || "Errore durante l'iscrizione")
+            }
+
+            // Se era l'ultima partita della pagina disponibile, torna alla pagina precedente
+            const nextAvailablePage = available.items.length === 1 && available.page > 1 ? available.page - 1 : available.page
+
+            await Promise.all([
+                // Ricarica entrambe le sezioni per aggiornare lo stato delle partite
+                loadSection(enrolled, true, enrolled.page),
+                loadSection(available, false, nextAvailablePage),
+            ])
+        } catch (err) {
+            error.value = err.message || "Errore durante l'iscrizione"
+        }
     }
 
     // Carica le partite iscritte e disponibili al montaggio del componente

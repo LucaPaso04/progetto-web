@@ -127,4 +127,36 @@ class MatchesController
         http_response_code(201);
         echo json_encode(['id_match' => $idMatch], JSON_UNESCAPED_UNICODE);
     }
+
+    // Permette a un utente di unirsi a una partita, bilanciando automaticamente le squadre
+    public function join(): void
+    {
+        $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
+        if ($idUser <= 0) {
+            http_response_code(401);
+            echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        // Recupera l'ID della partita dal corpo della richiesta JSON
+        $data = json_decode(file_get_contents('php://input'), true);
+        $idMatch = (int)($data['id_match'] ?? 0);
+
+        if ($idMatch <= 0) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'ID partita non valido'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            // Chiama il metodo del repository per far unire l'utente alla partita
+            $this->matchesRepository->joinMatch($idMatch, $idUser);
+            http_response_code(201);
+            echo json_encode(['messaggio' => 'Iscrizione completata'], JSON_UNESCAPED_UNICODE);
+        } catch (RuntimeException $e) {
+            $code = in_array($e->getCode(), [404, 409], true) ? $e->getCode() : 400;
+            http_response_code($code);
+            echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+    }
 }
