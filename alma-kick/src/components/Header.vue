@@ -24,6 +24,9 @@
                         <li class="nav-item">
                             <a class="nav-link active" aria-current="page" href="#/Partite">Partite</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" aria-current="page" href="#/Amici">Amici</a>
+                        </li>
                     </ul>
                     <div class="ms-auto">
                         <!-- Rimosso reindirizzamento in base al ruolo -->

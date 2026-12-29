@@ -12,6 +12,7 @@
   import Home from './components/Home.vue';
   import CreateMatch from './components/CreateMatch.vue';
   import Partite from './components/Partite.vue';
+  import Amici from './components/Amici.vue';
 
   const currentUser = ref(null);
 
@@ -41,7 +42,8 @@
     '/User': UserProfile,
     '/Admin' : AdminProfile,
     '/CreateMatch' : CreateMatch,
-    '/Partite' : Partite
+    '/Partite' : Partite,
+    '/Amici' : Amici
   }
 
   if(!window.location.hash){
