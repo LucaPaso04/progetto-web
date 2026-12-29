@@ -1,6 +1,9 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed} from 'vue'
 import Popup from './Popup.vue'
+
+//Controllo admin se 
+const isAdmin = computed(() => userInfo.value.role?.toLowerCase() === 'admin');
 
 const API_BASE = '/progetto-web/alma-kick/backend/api'
 
@@ -167,6 +170,16 @@ onMounted(loadProfile)
     <div class="row mb-4 align-items-center">
       <div class="col">
         <h2 class="fw-bold mb-0">Profilo Utente</h2>
+      </div>
+      <div class="col-auto">
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="loading"
+          @click="loadProfile"
+        >
+          {{ loading ? 'Caricamento...' : 'Aggiorna' }}
+        </button>
       </div>
     </div>
 
