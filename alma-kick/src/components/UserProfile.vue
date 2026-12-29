@@ -233,7 +233,7 @@ onMounted(loadProfile)
       <!-- Sezione Informazioni e Impostazioni -->
       <div class="col-lg-4 mb-4">
         <div class="card shadow-sm h-100">
-          <div class="card-header text-bg-dark text-white fw-semibold">
+          <div class="card-header fw-semibold">
             Dettagli e Impostazioni
           </div>
           <div class="card-body">
@@ -294,12 +294,12 @@ onMounted(loadProfile)
       <!-- Sezione Storico Partite -->
       <div class="col-lg-8 mb-4">
         <div class="card shadow-sm h-100">
-          <div class="card-header text-bg-dark text-white fw-semibold">
+          <div class="card-header fw-semibold">
             Storico Partite Giocate
           </div>
           <div class="card-body table-responsive">
             <table class="table table-hover table-striped align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th scope="col">Data</th>
                   <th scope="col">Campo</th>

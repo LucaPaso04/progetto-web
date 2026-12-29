@@ -319,7 +319,7 @@ onMounted(loadDashboard);
 
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle mb-3">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>Username</th>
                 <th>Nome / Email</th>
@@ -418,7 +418,7 @@ onMounted(loadDashboard);
 
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle mb-3">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>#</th>
                 <th>Motivo &amp; Descrizione</th>
@@ -535,7 +535,7 @@ onMounted(loadDashboard);
 
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle mb-3">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>#</th>
                 <th>Luogo / Data</th>
