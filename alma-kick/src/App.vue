@@ -11,6 +11,7 @@
   import MatchDetail from './components/MatchDetail.vue';
   import Home from './components/Home.vue';
   import CreateMatch from './components/CreateMatch.vue';
+  import Partite from './components/Partite.vue';
 
   const currentUser = ref(null);
 
@@ -39,7 +40,8 @@
     '/Register' : Register,
     '/User': UserProfile,
     '/Admin' : AdminProfile,
-    '/CreateMatch' : CreateMatch
+    '/CreateMatch' : CreateMatch,
+    '/Partite' : Partite
   }
 
   if(!window.location.hash){

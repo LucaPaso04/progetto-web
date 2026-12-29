@@ -1,7 +1,5 @@
 <script setup>
     import ThemeToggle from './ThemeToggle.vue';
-
-    // Definizione delle proprietà del componente
     defineProps({
         user: {
             type: Object,
@@ -23,9 +21,13 @@
                         <li class="nav-item">
                             <a class="nav-link active" aria-current="page" href="#/">Home</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" aria-current="page" href="#/Partite">Partite</a>
+                        </li>
                     </ul>
                     <div class="ms-auto">
-                        <a class="btn btn-outline-secondary btn-sm m-1" id="btn-profile" type="button" :href="user ? (user.role === 'admin' ? '#/Admin' : '#/User') : '#/Login'">
+                        <!-- Rimosso reindirizzamento in base al ruolo -->
+                        <a class="btn btn-outline-secondary btn-sm m-1" id="btn-profile" type="button" :href="user ? ('#/User') : '#/Login'">
                             <i class="bi bi-person-square"></i>
                         </a>
                         <ThemeToggle />
