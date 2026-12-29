@@ -217,14 +217,6 @@ onMounted(loadDashboard);
         <h1 class="h3 mb-1">Profilo &amp; Statistiche Admin</h1>
         <p class="text-muted mb-0">Panoramica utenti, partite e segnalazioni</p>
       </div>
-      <button
-        type="button"
-        class="btn btn-outline-primary btn-sm"
-        :disabled="caricamento"
-        @click="loadDashboard"
-      >
-        {{ caricamento ? 'Aggiornamento...' : 'Aggiorna dati' }}
-      </button>
     </div>
 
     <!-- Popup modale al posto del vecchio banner alert -->

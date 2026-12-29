@@ -168,16 +168,6 @@ onMounted(loadProfile)
       <div class="col">
         <h2 class="fw-bold mb-0">Profilo Utente</h2>
       </div>
-      <div class="col-auto">
-        <button
-          type="button"
-          class="btn btn-outline-primary btn-sm"
-          :disabled="loading"
-          @click="loadProfile"
-        >
-          {{ loading ? 'Caricamento...' : 'Aggiorna' }}
-        </button>
-      </div>
     </div>
 
     <Popup
