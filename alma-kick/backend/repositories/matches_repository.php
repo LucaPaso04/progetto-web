@@ -36,17 +36,36 @@ class MatchesRepository
                 FROM `match` m
                 JOIN `user` u ON u.id_user = m.id_host
                 LEFT JOIN `participation` p ON p.id_match = m.id_match AND p.id_user = ?
-                WHERE m.visibility = 'public'
-                    AND m.status = 'programmed'
-                    AND m.date >= CURDATE()
-                    AND p.id_participation IS NULL
+                WHERE (
+                    m.visibility = 'public'
+                    OR (
+                        m.visibility = 'private'
+                        AND EXISTS (
+                            SELECT 1
+                            FROM `friendship` f
+                            WHERE f.friendship_status = 'accepted'
+                            AND (
+                                (f.id_requester = ? AND f.id_receiver = m.id_host)
+                                OR (f.id_requester = m.id_host AND f.id_receiver = ?)
+                            )
+                        )
+                    )
+                )
+                AND m.status = 'programmed'
+                AND m.date >= CURDATE()
+                AND p.id_participation IS NULL
                 ORDER BY m.date ASC, m.hour ASC
                 LIMIT ? OFFSET ?
             ";
         }
 
         $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param('iii', $idUser, $limit, $offset);
+        // Bind dei parametri in base al tipo di query
+        if ($enrolled) {
+            $stmt->bind_param('iii', $idUser, $limit, $offset);
+        } else {
+            $stmt->bind_param('iiiii', $idUser, $idUser, $idUser, $limit, $offset);
+        }
         $stmt->execute();
         $matches = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
@@ -71,7 +90,21 @@ class MatchesRepository
                 SELECT COUNT(*) AS total
                 FROM `match` m
                 LEFT JOIN `participation` p ON p.id_match = m.id_match AND p.id_user = ?
-                WHERE m.visibility = 'public'
+                WHERE (
+                    m.visibility = 'public'
+                    OR (
+                        m.visibility = 'private'
+                            AND EXISTS (
+                                SELECT 1
+                                FROM `friendship` f
+                                WHERE f.friendship_status = 'accepted'
+                                AND (
+                                    (f.id_requester = ? AND f.id_receiver = m.id_host)
+                                    OR (f.id_requester = m.id_host AND f.id_receiver = ?)
+                                )
+                            )
+                        )
+                    )
                     AND m.status = 'programmed'
                     AND m.date >= CURDATE()
                     AND p.id_participation IS NULL
@@ -79,7 +112,12 @@ class MatchesRepository
         }
 
         $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param('i', $idUser);
+        // Bind dei parametri in base al tipo di query
+        if ($enrolled) {
+            $stmt->bind_param('i', $idUser);
+        } else {
+            $stmt->bind_param('iii', $idUser, $idUser, $idUser);
+        }
         $stmt->execute();
         $total = (int)$stmt->get_result()->fetch_assoc()['total'];
         $stmt->close();
@@ -199,7 +237,7 @@ class MatchesRepository
         try {
             // Verifica che la partita esista e sia aperta
             $stmtMatch = $this->conn->prepare("
-                SELECT max_players, status, visibility, date
+                SELECT id_host, max_players, status, visibility, date
                 FROM `match`
                 WHERE id_match = ?
                 FOR UPDATE
@@ -209,8 +247,14 @@ class MatchesRepository
             $match = $stmtMatch->get_result()->fetch_assoc();
             $stmtMatch->close();
 
-            if (!$match || $match['status'] !== 'programmed' || $match['visibility'] !== 'public' || $match['date'] < date('Y-m-d')) {
+            // Controlla se la partita è disponibile per l'iscrizione
+            if (!$match || $match['status'] !== 'programmed' || $match['date'] < date('Y-m-d')) {
                 throw new RuntimeException('Partita non disponibile', 404);
+            }
+
+            // Controlla la visibilità della partita e se l'utente è autorizzato a unirsi
+            if($match['visibility'] === 'private' && (int)$match['id_host'] !== $idUser && !$this->areFriends($idUser, (int)$match['id_host'])) {
+                throw new RuntimeException('Non sei autorizzato a unirti a questa partita privata', 403);
             }
 
             // Controlla se l'utente è già iscritto
@@ -264,5 +308,36 @@ class MatchesRepository
             $this->conn->rollback();
             throw $e;
         }
+    }
+
+    /*
+        METODI HELPER
+    */
+    
+    // Verifica se due utenti sono amici
+    private function areFriends(int $idUserA, int $idUserB): bool
+    {
+        if ($idUserA <= 0 || $idUserB <= 0) {
+            return false;
+        }
+
+        $sql = "
+            SELECT 1
+            FROM `friendship`
+            WHERE friendship_status = 'accepted'
+                AND (
+                    (id_requester = ? AND id_receiver = ?)
+                    OR (id_requester = ? AND id_receiver = ?)
+                )
+            LIMIT 1
+        ";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param('iiii', $idUserA, $idUserB, $idUserB, $idUserA);
+        $stmt->execute();
+        $found = $stmt->get_result()->fetch_assoc() !== null;
+        $stmt->close();
+
+        return $found;
     }
 }

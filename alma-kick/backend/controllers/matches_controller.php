@@ -154,7 +154,7 @@ class MatchesController
             http_response_code(201);
             echo json_encode(['messaggio' => 'Iscrizione completata'], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {
-            $code = in_array($e->getCode(), [404, 409], true) ? $e->getCode() : 400;
+            $code = in_array($e->getCode(), [403, 404, 409], true) ? $e->getCode() : 400;
             http_response_code($code);
             echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
