@@ -2,7 +2,7 @@
 import { ref, reactive, onMounted, computed} from 'vue'
 import Popup from './Popup.vue'
 
-//Controllo admin se 
+//Controllo admin
 const isAdmin = computed(() => userInfo.value.role?.toLowerCase() === 'admin');
 
 const API_BASE = '/progetto-web/alma-kick/backend/api'
@@ -91,9 +91,15 @@ async function loadProfile() {
     const data = await res.json()
 
     if (!res.ok) {
-      showPopup(data.errore || 'Errore nel caricamento del profilo.', 'danger')
+      if (res.status === 401) {
+      window.location.hash = '#/Login'
       return
+      }else{
+        showPopup(data.errore || 'Errore nel caricamento del profilo.', 'danger')
+        return
+      }
     }
+      
 
     if (data.user) {
       userInfo.value = {
@@ -162,6 +168,34 @@ async function handleSaveCredentials() {
   }
 }
 
+//Sezione Logout
+
+const loggingOut = ref(false);
+
+async function logout(){
+  loggingOut.value = true;
+  try{
+    const res = await fetch(`${API_BASE}/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+
+    if(!res.ok){
+      const data = await res.json().catch(() => ({}))
+      showPopup(data.errore || 'Errore durante il logout', 'danger')
+      return
+    }
+
+    window.location.hash = "#/Login"
+  }
+  catch (err){
+    showPopup('Errore di connessione', 'danger')
+  }finally{
+    loggingOut.value = false;
+  }
+}
+//End sezione logout
+
 onMounted(loadProfile)
 </script>
 
@@ -179,6 +213,14 @@ onMounted(loadProfile)
         >
           Gestione Admin
         </a>
+          <button
+          type="button"
+          class="btn btn-outline-danger btn-sm m-2"
+          :disabled="loggingOut"
+          @click="logout"
+        >
+          {{ loggingOut ? 'Uscita...' : 'Logout' }}
+        </button>
       </div>
     </div>
 
