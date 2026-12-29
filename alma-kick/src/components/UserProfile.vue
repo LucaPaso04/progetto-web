@@ -172,14 +172,13 @@ onMounted(loadProfile)
         <h2 class="fw-bold mb-0">Profilo Utente</h2>
       </div>
       <div class="col-auto">
-        <button
-          type="button"
-          class="btn btn-outline-primary btn-sm"
-          :disabled="loading"
-          @click="loadProfile"
+        <a
+          v-if="isAdmin"
+          href="#/Admin"
+          class="btn btn-outline-primary btn-sm m-2"
         >
-          {{ loading ? 'Caricamento...' : 'Aggiorna' }}
-        </button>
+          Gestione Admin
+        </a>
       </div>
     </div>
 
