@@ -2,16 +2,18 @@
 // backend/controllers/friends_controller.php
 require_once __DIR__ . '/../repositories/friends_repository.php';
 
-function handleGetFriends($pdo) {
-    if (!isset($_SESSION['user_id'])) {
+// Gestisce la richiesta GET per ottenere la lista di amici e il codice amico dell'utente
+function handleGetFriends($conn) {
+    $userId = (int)($_SESSION['utente']['id_user'] ?? 0);
+
+    if ($userId <= 0) {
         http_response_code(401);
-        echo json_encode(['error' => 'Utente non autenticato']);
+        echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
         return;
     }
 
-    $userId = $_SESSION['user_id'];
-    $friendCode = getUserFriendCode($pdo, $userId);
-    $friends = getFriendsByUserId($pdo, $userId);
+    $friendCode = getUserFriendCode($conn, $userId);
+    $friends = getFriendsByUserId($conn, $userId);
 
     echo json_encode([
         'friend_code' => $friendCode,
@@ -19,10 +21,13 @@ function handleGetFriends($pdo) {
     ]);
 }
 
-function handleAddFriend($pdo) {
-    if (!isset($_SESSION['user_id'])) {
+// Gestisce la richiesta POST per aggiungere un amico tramite codice amico
+function handleAddFriend($conn) {
+    $userId = (int)($_SESSION['utente']['id_user'] ?? 0);
+
+    if ($userId <= 0) {
         http_response_code(401);
-        echo json_encode(['error' => 'Utente non autenticato']);
+        echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
         return;
     }
 
@@ -31,33 +36,36 @@ function handleAddFriend($pdo) {
 
     if (empty(trim($code))) {
         http_response_code(400);
-        echo json_encode(['error' => 'Inserisci un codice amico valido.']);
+        echo json_encode(['errore' => 'Inserisci un codice amico valido.']);
         return;
     }
 
-    $result = addFriendByCode($pdo, $_SESSION['user_id'], $code);
+    $result = addFriendByCode($conn, $userId, $code);
 
     if (!$result['success']) {
         http_response_code(400);
-        echo json_encode(['error' => $result['message']]);
+        echo json_encode(['errore' => $result['message']]);
         return;
     }
 
     echo json_encode(['message' => $result['message']]);
 }
 
-function handleRemoveFriend($pdo, $friendId) {
-    if (!isset($_SESSION['user_id'])) {
+// Gestisce la richiesta DELETE per rimuovere un amico e rigenerare il codice amico dell'utente
+function handleRemoveFriend($conn, $friendId) {
+    $userId = (int)($_SESSION['utente']['id_user'] ?? 0);
+
+    if ($userId <= 0) {
         http_response_code(401);
-        echo json_encode(['error' => 'Utente non autenticato']);
+        echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
         return;
     }
 
-    $result = removeFriendAndRotateCode($pdo, $_SESSION['user_id'], (int)$friendId);
+    $result = removeFriendAndRotateCode($conn, $userId, (int)$friendId);
 
     if (!$result['success']) {
         http_response_code(404);
-        echo json_encode(['error' => 'Amicizia non trovata.']);
+        echo json_encode(['errore' => 'Amicizia non trovata.']);
         return;
     }
 

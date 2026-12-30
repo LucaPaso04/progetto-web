@@ -43,8 +43,7 @@ class MatchesRepository
                         AND EXISTS (
                             SELECT 1
                             FROM `friendship` f
-                            WHERE f.friendship_status = 'accepted'
-                            AND (
+                            WHERE (
                                 (f.id_requester = ? AND f.id_receiver = m.id_host)
                                 OR (f.id_requester = m.id_host AND f.id_receiver = ?)
                             )
@@ -97,8 +96,7 @@ class MatchesRepository
                             AND EXISTS (
                                 SELECT 1
                                 FROM `friendship` f
-                                WHERE f.friendship_status = 'accepted'
-                                AND (
+                                WHERE (
                                     (f.id_requester = ? AND f.id_receiver = m.id_host)
                                     OR (f.id_requester = m.id_host AND f.id_receiver = ?)
                                 )
@@ -371,8 +369,7 @@ class MatchesRepository
         $sql = "
             SELECT 1
             FROM `friendship`
-            WHERE friendship_status = 'accepted'
-                AND (
+            WHERE (
                     (id_requester = ? AND id_receiver = ?)
                     OR (id_requester = ? AND id_receiver = ?)
                 )

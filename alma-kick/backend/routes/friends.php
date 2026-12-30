@@ -3,13 +3,13 @@
 require_once __DIR__ . '/../controllers/friends_controller.php';
 
 return [
-    'GET /friends' => function () use ($pdo) {
-        handleGetFriends($pdo);
+    'GET /friends' => function () use ($conn) {
+        handleGetFriends($conn);
     },
-    'POST /friends' => function () use ($pdo) {
-        handleAddFriend($pdo);
+    'POST /friends' => function () use ($conn) {
+        handleAddFriend($conn);
     },
-    'DELETE /friends' => function () use ($pdo) {
+    'DELETE /friends' => function () use ($conn) {
         $friendId = $_GET['id'] ?? null;
         if (!$friendId) {
             $data = json_decode(file_get_contents('php://input'), true);
@@ -22,6 +22,6 @@ return [
             return;
         }
 
-        handleRemoveFriend($pdo, (int)$friendId);
+        handleRemoveFriend($conn, (int)$friendId);
     },
 ];
