@@ -12,7 +12,7 @@ function generateUniqueFriendCode($pdo) {
 }
 
 function getUserFriendCode($pdo, $userId) {
-    $stmt = $pdo->prepare("SELECT friend_code FROM users WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT friend_code FROM users WHERE id_user = ?");
     $stmt->execute([$userId]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -21,7 +21,7 @@ function getUserFriendCode($pdo, $userId) {
     }
 
     $code = generateUniqueFriendCode($pdo);
-    $update = $pdo->prepare("UPDATE users SET friend_code = ? WHERE id = ?");
+    $update = $pdo->prepare("UPDATE users SET friend_code = ? WHERE id_user = ?");
     $update->execute([$code, $userId]);
 
     return $code;
@@ -30,16 +30,16 @@ function getUserFriendCode($pdo, $userId) {
 function getFriendsByUserId($pdo, $userId) {
     $sql = "
         SELECT 
-            u.id, 
+            u.id_user, 
             u.username, 
-            u.first_name, 
-            u.last_name, 
+            u.name, 
+            u.surname, 
             u.friend_code, 
             f.start_friendship
         FROM friendships f
         JOIN users u ON (
-            (f.user_id_1 = ? AND f.user_id_2 = u.id) OR
-            (f.user_id_2 = ? AND f.user_id_1 = u.id)
+            (f.user_id_1 = ? AND f.user_id_2 = u.id_user) OR
+            (f.user_id_2 = ? AND f.user_id_1 = u.id_user)
         )
         ORDER BY f.start_friendship DESC
     ";
@@ -52,7 +52,7 @@ function addFriendByCode($pdo, $userId, $friendCode) {
     $friendCode = strtoupper(trim($friendCode));
 
     // 1. Cerca l'utente tramite codice amico
-    $stmt = $pdo->prepare("SELECT id FROM users WHERE friend_code = ?");
+    $stmt = $pdo->prepare("SELECT id_user FROM users WHERE friend_code = ?");
     $stmt->execute([$friendCode]);
     $friend = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -60,7 +60,7 @@ function addFriendByCode($pdo, $userId, $friendCode) {
         return ['success' => false, 'message' => 'Nessun utente trovato con questo codice amico.'];
     }
 
-    $friendId = (int)$friend['id'];
+    $friendId = (int)$friend['id_user'];
 
     // 2. Evita che l'utente aggiunga sé stesso
     if ($friendId === (int)$userId) {
@@ -104,7 +104,7 @@ function removeFriendAndRotateCode($pdo, $userId, $friendId) {
 
         // 2. Rigenera automaticamente il codice amico di chi ha tolto l'amicizia
         $newCode = generateUniqueFriendCode($pdo);
-        $update = $pdo->prepare("UPDATE users SET friend_code = ? WHERE id = ?");
+        $update = $pdo->prepare("UPDATE users SET friend_code = ? WHERE id_user = ?");
         $update->execute([$newCode, (int)$userId]);
 
         $pdo->commit();

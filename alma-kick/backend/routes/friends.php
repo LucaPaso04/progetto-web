@@ -2,24 +2,26 @@
 // backend/routes/friends.php
 require_once __DIR__ . '/../controllers/friends_controller.php';
 
-function routeFriends($pdo, $method, $uri) {
-    // GET /api/friends -> restituisce il proprio codice amico e la lista amici
-    if ($method === 'GET' && $uri === '/friends') {
+return [
+    'GET /friends' => function () use ($pdo) {
         handleGetFriends($pdo);
-        return true;
-    }
-
-    // POST /api/friends -> aggiunge un amico tramite friend_code
-    if ($method === 'POST' && $uri === '/friends') {
+    },
+    'POST /friends' => function () use ($pdo) {
         handleAddFriend($pdo);
-        return true;
-    }
+    },
+    'DELETE /friends' => function () use ($pdo) {
+        $friendId = $_GET['id'] ?? null;
+        if (!$friendId) {
+            $data = json_decode(file_get_contents('php://input'), true);
+            $friendId = $data['friend_id'] ?? null;
+        }
 
-    // DELETE /api/friends/{id} -> rimuove un amico e cambia il proprio friend_code
-    if ($method === 'DELETE' && preg_match('#^/friends/(\d+)$#', $uri, $matches)) {
-        handleRemoveFriend($pdo, $matches[1]);
-        return true;
-    }
+        if (!$friendId) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'ID amico mancante.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
 
-    return false;
-}
+        handleRemoveFriend($pdo, (int)$friendId);
+    },
+];
