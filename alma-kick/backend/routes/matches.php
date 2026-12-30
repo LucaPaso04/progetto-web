@@ -24,4 +24,6 @@ return [
     'POST /matches/finish' => fn() => (new MatchesController(new MatchesRepository($conn)))->finish(),
     // Rotta per annullare una partita
     'POST /matches/cancel' => fn() => (new MatchesController(new MatchesRepository($conn)))->cancel(),
+    // Rotta per popolare il DB (Evitando il login)
+    'POST /matches/populate' => fn() => (new MatchesController(new MatchesRepository($conn)))->populate(),
 ];

@@ -1,0 +1,38 @@
+[
+  {
+    "id_host": 1,
+    "place": "Stadio Olimpico",
+    "date": "2027-01-10",
+    "hour": "20:00",
+    "format": "5v5",
+    "visibility": "public",
+    "total_cost": 50
+  },
+  {
+    "id_host": 2,
+    "place": "San Siro",
+    "date": "2027-01-12",
+    "hour": "19:30",
+    "format": "7v7",
+    "visibility": "public",
+    "total_cost": 70
+  },
+  {
+    "id_host": 3,
+    "place": "Stadio Diego Armando Maradona",
+    "date": "2026-12-12",
+    "hour": "15:00",
+    "format": "11v11",
+    "visibility": "public",
+    "total_cost": 700
+  },
+  {
+    "id_host": 15,
+    "place": "Juventus Stadium",
+    "date": "2027-01-20",
+    "hour": "19:30",
+    "format": "7v7",
+    "visibility": "private",
+    "total_cost": 70
+  }
+]

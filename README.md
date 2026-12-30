@@ -25,6 +25,8 @@ Le tabelle scelte per il database del progetto sono le seguenti:
 - phone
 - password (hash)
 - role
+- is_banned
+- canceled_matches
 - register_date
 
 **Friendship**

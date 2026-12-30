@@ -234,4 +234,51 @@ class MatchesController
             echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
     }
+
+    //Popolazione DB solo in locale (Evita il login e sessione)
+    public function populate(): void{
+        //Controllo se ip server
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        if($ip !== '127.0.0.1' && $ip !== '::1'){
+            http_response_code(403);
+            echo json_encode(['errore' => 'Non autorizzato'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        $idHost = (int)($data['id_host'] ?? 0);
+        $place = trim($data['place'] ?? '');
+        $date = trim($data['date'] ?? '');
+        $hour = trim($data['hour'] ?? '');
+        $visibility = $data['visibility'] ?? 'public';
+        $format = $data['format'] ?? '5v5';
+        $maxPlayers = match ($format) {
+            '5v5'   => 10,
+            '7v7'   => 14,
+            '11v11' => 22,
+            default => 0,
+        };
+        $totalCost = (int)($data['total_cost'] ?? -1);
+
+        if ($idHost <= 0 || $place === '' || $date === '' || $hour === '' || $maxPlayers === 0 || $totalCost < 0) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'Dati non validi'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $idMatch = $this->matchesRepository->createMatch(
+            $idHost,
+            $date,
+            $hour,
+            $visibility,
+            $format,
+            $place,
+            $maxPlayers,
+            $totalCost
+        );
+
+        http_response_code(201);
+        echo json_encode(['id_match' => $idMatch], JSON_UNESCAPED_UNICODE);
+    }
 }
