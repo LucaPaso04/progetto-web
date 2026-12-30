@@ -99,8 +99,7 @@ CREATE TABLE `friendship` (
     `id_friendship` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `id_requester` int NOT NULL,
     `id_receiver` int NOT NULL,
-    `friendship_status` enum('pending', 'accepted', 'rejected', 'blocked') NOT NULL DEFAULT 'pending',
-    `request_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `start_friendship` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     UNIQUE (`id_requester`, `id_receiver`),
     /*CHECK (`id_requester` <> `id_receiver`), DA ERRORE DA CORREGGERE*/
