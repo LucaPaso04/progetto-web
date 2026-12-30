@@ -154,19 +154,20 @@ class MatchesController
             return;
         }
 
-        // Recupera l'ID della partita dal corpo della richiesta JSON
+        // Recupera l'ID della partita e la squadra dal corpo della richiesta JSON
         $data = json_decode(file_get_contents('php://input'), true);
         $idMatch = (int)($data['id_match'] ?? 0);
+        $team = $data['team'] ?? null;
 
-        if ($idMatch <= 0) {
+        if ($idMatch <= 0 || !in_array($team, ['A', 'B'], true)) {
             http_response_code(400);
-            echo json_encode(['errore' => 'ID partita non valido'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['errore' => 'Dati non validi'], JSON_UNESCAPED_UNICODE);
             return;
         }
 
         try {
             // Chiama il metodo del repository per far unire l'utente alla partita
-            $this->matchesRepository->joinMatch($idMatch, $idUser);
+            $this->matchesRepository->joinMatch($idMatch, $idUser, $team);
             http_response_code(201);
             echo json_encode(['messaggio' => 'Iscrizione completata'], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {

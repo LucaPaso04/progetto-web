@@ -10,6 +10,13 @@
     // Stato reattivo per le partite disponibili
     const available = reactive({ items: [], page: 1, totalPages: 1, loading: true })
 
+    // Stato reattivo per il popup di scelta della squadra
+    const teamModal = reactive({
+        show: false,
+        match: null,
+        joining: false,
+    })
+
     const popup = ref({ show: false, title: '', message: '', type: 'info' })
 
     function showPopup(message, type = 'info', title = '') {
@@ -43,35 +50,47 @@
         }
     }
 
-    // Funzione per gestire l'iscrizione a una partita
+    // Funzione per gestire l'iscrizione a una partita e mostrare il popup di scelta della squadra
     async function handleJoin(matchId) {
+        try {
+            const response = await fetch(`/progetto-web/alma-kick/backend/api/match?id=${matchId}`, {
+                credentials: 'include',
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(data.errore || 'Errore nel caricamento')
+
+            teamModal.match = data
+            teamModal.show = true
+        } catch (err) {
+            showPopup(err.message || 'Errore nel caricamento', 'danger')
+        }
+    }
+
+    // Funzione per confermare l'iscrizione a una partita con la squadra scelta
+    async function confirmJoin(team) {
+        teamModal.joining = true
         try {
             const response = await fetch('/progetto-web/alma-kick/backend/api/matches/join', {
                 method: 'POST',
                 credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ id_match: matchId }),
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_match: teamModal.match.id_match, team }),
             })
-
             const data = await response.json()
+            if (!response.ok) throw new Error(data.errore || "Errore durante l'iscrizione")
 
-            if (!response.ok) {
-                throw new Error(data.errore || "Errore durante l'iscrizione")
-            }
-
-            // Se era l'ultima partita della pagina disponibile, torna alla pagina precedente
+            teamModal.show = false
+            // Se era l'ultima partita disponibile di una pagina > 1, torna alla precedente
             const nextAvailablePage = available.items.length === 1 && available.page > 1 ? available.page - 1 : available.page
-
             await Promise.all([
-                // Ricarica entrambe le sezioni per aggiornare lo stato delle partite
                 loadSection(enrolled, true, enrolled.page),
                 loadSection(available, false, nextAvailablePage),
             ])
-            showPopup('Iscrizione completata!', 'success')
+            showPopup(`Iscritto in Squadra ${team}!`, 'success')
         } catch (err) {
             showPopup(err.message || "Errore durante l'iscrizione", 'danger')
+        } finally {
+            teamModal.joining = false
         }
     }
 
@@ -186,6 +205,7 @@
             </a>
         </div>
 
+        <!-- Popup per i messaggi -->
         <Popup
             :show="popup.show"
             :title="popup.title"
@@ -193,6 +213,68 @@
             :type="popup.type"
             @close="popup.show = false"
         />
+
+        <!-- Popup per la scelta della squadra -->
+         <Popup
+            :show="teamModal.show"
+            title="Scegli la squadra"
+            type="info"
+            @close="teamModal.show = false"
+        >
+            <div v-if="teamModal.match" class="row g-3">
+                <div
+                    v-for="team in ['A', 'B']"
+                    :key="team"
+                    class="col-12 col-sm-6"
+                >
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <strong>Squadra {{ team }}</strong>
+                            <span class="badge text-bg-secondary">
+                                {{
+                                    (teamModal.match.max_players / 2) -
+                                    teamModal.match.participants.filter((p) => p.team === team && p.status !== 'refused').length
+                                }} posti
+                            </span>
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            <li
+                                v-if="teamModal.match.participants.filter((p) => p.team === team).length === 0"
+                                class="list-group-item text-body-secondary small"
+                            >
+                                Nessun giocatore
+                            </li>
+                            <li
+                                v-for="p in teamModal.match.participants.filter((p) => p.team === team)"
+                                :key="p.id_user"
+                                class="list-group-item small"
+                            >
+                                @{{ p.username }}
+                            </li>
+                        </ul>
+                        <div class="card-footer mt-auto">
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-sm w-100"
+                                :disabled="
+                                teamModal.joining ||
+                                teamModal.match.participants.filter((p) => p.team === team && p.status !== 'refused').length >=
+                                    teamModal.match.max_players / 2 "
+                                @click="confirmJoin(team)"
+                            >
+                                Entra in Squadra {{ team }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <template #actions>
+                <button type="button" class="btn btn-sm btn-secondary" @click="teamModal.show = false">
+                    Annulla
+                </button>
+            </template>
+        </Popup>
     </div>
 </template>
 

@@ -230,8 +230,8 @@ class MatchesRepository
         }
     }
 
-    // Permette a un utente di unirsi a una partita, bilanciando automaticamente le squadre
-    public function joinMatch(int $idMatch, int $idUser): void
+    // Permette a un utente di unirsi a una partita, specificando la squadra desiderata
+    public function joinMatch(int $idMatch, int $idUser, string $team): void
     {
         $this->conn->begin_transaction();
 
@@ -293,8 +293,13 @@ class MatchesRepository
                 throw new RuntimeException('Partita al completo', 409);
             }
 
-            // Bilancia le squadre automaticamente in base al numero di partecipanti
-            $team = ($countA <= $countB) ? 'A' : 'B';
+            // Controlla se la squadra scelta è al completo
+            $maxPerTeam = (int)$match['max_players'] / 2;
+            $selectedCount = ($team === 'A') ? $countA : $countB;
+
+            if ($selectedCount >= $maxPerTeam) {
+                throw new RuntimeException("Squadra $team al completo", 409);
+            }
 
             $stmtInsert = $this->conn->prepare("
                 INSERT INTO `participation` (id_match, id_user, team, status, goals)
