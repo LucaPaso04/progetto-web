@@ -12,7 +12,9 @@ lo schema seguito è il seguente:
 - mail (UNIQUE)
 - phone (UNIQUE)
 - password (hash)
-- role
+- role    
+- is_banned
+- canceled_matches
 - register_date
 
 **Friendship**
@@ -81,7 +83,7 @@ CREATE TABLE `user` (
     `password` varchar(255) NOT NULL,
     `role` enum('user', 'admin') NOT NULL DEFAULT 'user',
     `is_banned` int NOT NULL DEFAULT 0,
-    `weather_cancels` int NOT NULL DEFAULT 0,
+    `canceled_matches` int NOT NULL DEFAULT 0,
     `register_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     
 
@@ -237,4 +239,4 @@ VALUES
 
 COMMIT;
 
---PER AGGIUNGERE GLI UTENTI USA NEL TEMINALE "php create_users.php" NELLA CARTELLA \progetto-web\alma-kick\backend\database
+/*PER AGGIUNGERE GLI UTENTI USA NEL TEMINALE "php create_users.php" NELLA CARTELLA /progetto-web/alma-kick/backend/database*/

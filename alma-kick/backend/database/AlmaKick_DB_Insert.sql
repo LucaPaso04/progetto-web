@@ -9,4 +9,4 @@ VALUES
 
 COMMIT;
 
---PER AGGIUNGERE GLI UTENTI USA NEL TEMINALE "php create_users.php" NELLA CARTELLA \progetto-web\alma-kick\backend\database
+/*PER AGGIUNGERE GLI UTENTI USA NEL TEMINALE "php create_users.php" NELLA CARTELLA /progetto-web/alma-kick/backend/database*/

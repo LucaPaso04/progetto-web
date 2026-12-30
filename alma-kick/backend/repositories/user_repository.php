@@ -23,7 +23,7 @@ class UserRepository
                 phone,
                 role,
                 is_banned,
-                weather_cancels,
+                canceled_matches,
                 register_date
              FROM `user`
              WHERE id_user = ?"

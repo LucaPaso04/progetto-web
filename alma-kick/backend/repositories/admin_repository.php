@@ -62,13 +62,14 @@ class AdminRepository
             $where[] = "is_banned = 0";
         }
 
-        if ($problematic === 'suspicious_weather') {
-            $where[] = "weather_cancels >= 3";
+        //Cambiato con cancellati in generale
+        if ($problematic === 'canceled_matches') {
+            $where[] = "canceled_matches >= 3";
         }
 
         // Whitelist sull'ordinamento per evitare SQL injection
-        $orderBy = ($sort === 'weather_cancels')
-            ? "weather_cancels DESC, username ASC"
+        $orderBy = ($sort === 'canceled_matches')
+            ? "canceled_matches DESC, username ASC"
             : "username ASC";
 
         $whereClause = implode(" AND ", $where);
@@ -93,7 +94,7 @@ class AdminRepository
                 mail,
                 role,
                 is_banned,
-                weather_cancels
+                canceled_matches
             FROM `user`
             WHERE $whereClause
             ORDER BY $orderBy
