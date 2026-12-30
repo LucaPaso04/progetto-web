@@ -167,7 +167,7 @@ class MatchesController
 
         try {
             // Chiama il metodo del repository per far unire l'utente alla partita
-            $this->matchesRepository->joinMatch($idMatch, $idUser, $team);
+            $this->matchesRepository->joinMatch($idMatch, $idUser, $team, false, 0, 'waiting');
             http_response_code(201);
             echo json_encode(['messaggio' => 'Iscrizione completata'], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {
@@ -235,13 +235,21 @@ class MatchesController
         }
     }
 
+    //Controllo se ip server
+    private function isLocalHost() :bool{
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        if ($ip !== '127.0.0.1' && $ip !== '::1') {
+            http_response_code(403);
+            echo json_encode(['errore' => 'Non autorizzato'], JSON_UNESCAPED_UNICODE);
+            return false;
+        }
+        return true;
+    }
+
     //Popolazione DB solo in locale (Evita il login e sessione)
     public function populate(): void{
         //Controllo se ip server
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-        if($ip !== '127.0.0.1' && $ip !== '::1'){
-            http_response_code(403);
-            echo json_encode(['errore' => 'Non autorizzato'], JSON_UNESCAPED_UNICODE);
+        if(!$this->isLocalHost()){
             return;
         }
 
@@ -261,11 +269,13 @@ class MatchesController
         };
         $totalCost = (int)($data['total_cost'] ?? -1);
 
+        /* Presuppongo che i dati siano corretti
         if ($idHost <= 0 || $place === '' || $date === '' || $hour === '' || $maxPlayers === 0 || $totalCost < 0) {
             http_response_code(400);
             echo json_encode(['errore' => 'Dati non validi'], JSON_UNESCAPED_UNICODE);
             return;
         }
+        */
 
         $idMatch = $this->matchesRepository->createMatch(
             $idHost,
@@ -280,5 +290,25 @@ class MatchesController
 
         http_response_code(201);
         echo json_encode(['id_match' => $idMatch], JSON_UNESCAPED_UNICODE);
+    }
+
+    //Popolazione DB partecipazioni
+    public function populateParticipations(): void{
+        if(!$this->isLocalHost()){
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        $idMatch = (int)($data['id_match'] ?? 0);
+        $idUser  = (int)($data['id_user'] ?? 0);
+        $team    = $data['team'] ?? '';
+        $status  = $data['status'] ?? 'waiting';
+        $goals   = (int)($data['goals'] ?? 0);
+
+        $this->matchesRepository->joinMatch($idMatch, $idUser, $team, true, $goals, $status);
+
+        http_response_code(201);
+        echo json_encode(['messaggio' => 'Partecipazione inserita'], JSON_UNESCAPED_UNICODE);
     }
 }

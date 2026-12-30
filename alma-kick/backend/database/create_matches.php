@@ -2,7 +2,7 @@
 
 $url = 'http://localhost/progetto-web/alma-kick/backend/api/matches/populate';
 
-$partite = json_decode(file_get_contents(__DIR__ . '/matches.json'), true, 512, JSON_THROW_ON_ERROR);
+$partite = json_decode(file_get_contents(__DIR__ . '/json/matches.json'), true, 512, JSON_THROW_ON_ERROR);
 
 foreach ($partite as $p) {
     $context = stream_context_create([

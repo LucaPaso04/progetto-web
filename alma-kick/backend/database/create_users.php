@@ -2,7 +2,7 @@
 
 $url = 'http://localhost/progetto-web/alma-kick/backend/api/register';
 
-$utenti = json_decode(file_get_contents(__DIR__ . '/users.json'), true, 512, JSON_THROW_ON_ERROR);
+$utenti = json_decode(file_get_contents(__DIR__ . '/json/users.json'), true, 512, JSON_THROW_ON_ERROR);
 
 foreach ($utenti as $u) {
     $context = stream_context_create([

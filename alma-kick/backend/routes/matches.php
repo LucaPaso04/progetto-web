@@ -26,4 +26,6 @@ return [
     'POST /matches/cancel' => fn() => (new MatchesController(new MatchesRepository($conn)))->cancel(),
     // Rotta per popolare il DB (Evitando il login)
     'POST /matches/populate' => fn() => (new MatchesController(new MatchesRepository($conn)))->populate(),
+    // Rotta per popolare le partecipazioni
+    'POST /matches/populateParticipations' => fn() => (new MatchesController(new MatchesRepository($conn)))->populateParticipations(),
 ];

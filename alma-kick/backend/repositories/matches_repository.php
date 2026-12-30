@@ -231,7 +231,9 @@ class MatchesRepository
     }
 
     // Permette a un utente di unirsi a una partita, specificando la squadra desiderata
-    public function joinMatch(int $idMatch, int $idUser, string $team): void
+    // Modificato con parametro per inserire utenti anche se la partita è già stata giocata se sono nella fase di popolamento db
+    // Aggiunto passaggio come parametro dei goal e status
+    public function joinMatch(int $idMatch, int $idUser, string $team, bool $seed, int $goals, string $status): void
     {
         $this->conn->begin_transaction();
 
@@ -249,12 +251,14 @@ class MatchesRepository
             $stmtMatch->close();
 
             // Controlla se la partita è disponibile per l'iscrizione
-            if (!$match || $match['status'] !== 'programmed' || $match['date'] < date('Y-m-d')) {
+            // Aggiunto controllo sopra descritto
+            if (!$match || (!$seed && ($match['status'] !== 'programmed' || $match['date'] < date('Y-m-d')))) {
                 throw new RuntimeException('Partita non disponibile', 404);
             }
 
             // Controlla la visibilità della partita e se l'utente è autorizzato a unirsi
-            if($match['visibility'] === 'private' && (int)$match['id_host'] !== $idUser && !$this->areFriends($idUser, (int)$match['id_host'])) {
+            // Bypasso se sto creando le partecipazioni MOMENTANEO DA TOGLIERE DOPO AVER FATTO CREAZIONE AMICIZIE
+            if (!$seed && $match['visibility'] === 'private' && (int)$match['id_host'] !== $idUser && !$this->areFriends($idUser, (int)$match['id_host'])) {
                 throw new RuntimeException('Non sei autorizzato a unirti a questa partita privata', 403);
             }
 
@@ -301,11 +305,12 @@ class MatchesRepository
                 throw new RuntimeException("Squadra $team al completo", 409);
             }
 
+            //Cambiato con status e goal passato al metodo
             $stmtInsert = $this->conn->prepare("
                 INSERT INTO `participation` (id_match, id_user, team, status, goals)
-                VALUES (?, ?, ?, 'waiting', 0)
+                VALUES (?, ?, ?, ?, ?)
             ");
-            $stmtInsert->bind_param('iis', $idMatch, $idUser, $team);
+            $stmtInsert->bind_param('iissi', $idMatch, $idUser, $team, $status, $goals);
             $stmtInsert->execute();
             $stmtInsert->close();
 
