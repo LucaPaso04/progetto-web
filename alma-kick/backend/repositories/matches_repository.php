@@ -239,7 +239,7 @@ class MatchesRepository
         try {
             // Verifica che la partita esista e sia aperta
             $stmtMatch = $this->conn->prepare("
-                SELECT id_host, max_players, status, visibility, date
+                SELECT id_host, max_players, status, visibility, date, hour
                 FROM `match`
                 WHERE id_match = ?
                 FOR UPDATE
@@ -251,7 +251,7 @@ class MatchesRepository
 
             // Controlla se la partita è disponibile per l'iscrizione
             // Aggiunto controllo sopra descritto
-            if (!$match || (!$seed && ($match['status'] !== 'programmed' || $match['date'] < date('Y-m-d')))) {
+            if (!$match || (!$seed && ($match['status'] !== 'programmed' || strtotime("{$match['date']} {$match['hour']}") <= time()))) {
                 throw new RuntimeException('Partita non disponibile', 404);
             }
 
@@ -430,18 +430,40 @@ class MatchesRepository
     // Permette all'host di annullare la partita
     public function cancelMatch(int $idMatch, int $idHost): void
     {
-        $stmt = $this->conn->prepare("
-            UPDATE `match`
-            SET status = 'canceled'
-            WHERE id_match = ? AND id_host = ? AND status = 'programmed'
-        ");
-        $stmt->bind_param('ii', $idMatch, $idHost);
-        $stmt->execute();
-        $updated = $stmt->affected_rows;
-        $stmt->close();
+        $this->conn->begin_transaction();
 
-        if ($updated === 0) {
-            throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
+        try {
+            $stmt = $this->conn->prepare("
+                UPDATE `match`
+                SET status = 'canceled'
+                WHERE id_match = ?
+                    AND id_host = ?
+                    AND status = 'programmed'
+                    AND TIMESTAMP(date, hour) > NOW()
+            ");
+            $stmt->bind_param('ii', $idMatch, $idHost);
+            $stmt->execute();
+            $updated = $stmt->affected_rows;
+            $stmt->close();
+
+            // Se non è stata aggiornata nessuna riga, significa che la partita non può essere annullata
+            if ($updated === 0) {
+                throw new RuntimeException('Partita non annullabile (già iniziata, chiusa o non autorizzato)', 403);
+            }
+
+            $stmtUser = $this->conn->prepare("
+                UPDATE `user`
+                SET canceled_matches = canceled_matches + 1
+                WHERE id_user = ?
+            ");
+            $stmtUser->bind_param('i', $idHost);
+            $stmtUser->execute();
+            $stmtUser->close();
+
+            $this->conn->commit();
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
         }
     }
 
