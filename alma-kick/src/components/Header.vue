@@ -22,10 +22,10 @@
                             <a class="nav-link active" aria-current="page" href="#/">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link active" aria-current="page" href="#/Partite">Partite</a>
+                            <a class="nav-link active" aria-current="page" href="#/Matches">Partite</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link active" aria-current="page" href="#/Amici">Amici</a>
+                            <a class="nav-link active" aria-current="page" href="#/Friends">Amici</a>
                         </li>
                     </ul>
                     <div class="ms-auto">

@@ -1,129 +1,114 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+  import { ref, onMounted } from 'vue'
+  import Popup from './Popup.vue'
 
-const myFriendCode = ref('')
-const friends = ref([])
-const newFriendCode = ref('')
-const loading = ref(true)
-const submitting = ref(false)
-const feedback = ref({ type: '', text: '' })
-const copied = ref(false)
+  const myFriendCode = ref('')
+  const friends = ref([])
+  const newFriendCode = ref('')
+  const loading = ref(true)
+  const submitting = ref(false)
+  const copied = ref(false)
 
-// Verifica che il prefisso corrisponda a quello usato negli altri componenti / vite.config.js
-const API_BASE = '/api/friends'
+  const API_BASE = '/progetto-web/alma-kick/backend/api/friends'
 
-const fetchFriendsData = async () => {
-  loading.value = true
-  try {
-    const res = await fetch(API_BASE, {
-      credentials: 'include'
-    })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Errore nel caricamento degli amici.')
-
-    myFriendCode.value = data.friend_code || ''
-    friends.value = data.friends || []
-  } catch (err) {
-    feedback.value = { type: 'danger', text: err.message }
-  } finally {
-    loading.value = false
+  const popup = ref({ show: false, title: '', message: '', type: 'info' })
+  function showPopup(message, type = 'info', title = '') {
+    popup.value = { show: true, title, message, type }
   }
-}
 
-const copyCode = async () => {
-  if (!myFriendCode.value) return
-  try {
-    await navigator.clipboard.writeText(myFriendCode.value)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
-  } catch {
-    feedback.value = { type: 'warning', text: 'Impossibile copiare automaticamente il codice.' }
+  const fetchFriendsData = async () => {
+    loading.value = true
+    try {
+      const res = await fetch(API_BASE, {
+        credentials: 'include'
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.errore || 'Errore nel caricamento degli amici.')
+
+      myFriendCode.value = data.friend_code || ''
+      friends.value = data.friends || []
+    } catch (err) {
+      showPopup(err.message, 'danger')
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-const addFriend = async () => {
-  const code = newFriendCode.value.trim().toUpperCase()
-  if (!code) return
-
-  submitting.value = true
-  feedback.value = { type: '', text: '' }
-
-  try {
-    const res = await fetch(API_BASE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ friend_code: code })
-    })
-    const data = await res.json()
-
-    if (!res.ok) {
-      throw new Error(data.error || 'Impossibile aggiungere questo amico.')
+  const copyCode = async () => {
+    if (!myFriendCode.value) return
+    try {
+      await navigator.clipboard.writeText(myFriendCode.value)
+      copied.value = true
+      setTimeout(() => (copied.value = false), 2000)
+    } catch {
+      showPopup('Impossibile copiare automaticamente il codice.', 'warning')
     }
-
-    feedback.value = { type: 'success', text: data.message || 'Amico aggiunto!' }
-    newFriendCode.value = ''
-    await fetchFriendsData()
-  } catch (err) {
-    feedback.value = { type: 'danger', text: err.message }
-  } finally {
-    submitting.value = false
   }
-}
 
-const removeFriend = async (friendId) => {
-  feedback.value = { type: '', text: '' }
-  try {
-    const res = await fetch(`${API_BASE}/${friendId}`, {
-      method: 'DELETE',
-      credentials: 'include'
-    })
-    const data = await res.json()
+  const addFriend = async () => {
+    const code = newFriendCode.value.trim().toUpperCase()
+    if (!code) return
 
-    if (!res.ok) {
-      throw new Error(data.error || 'Errore durante la rimozione.')
-    }
+    submitting.value = true
 
-    friends.value = friends.value.filter((f) => f.id !== friendId)
-    if (data.friend_code) {
-      myFriendCode.value = data.friend_code
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ friend_code: code })
+      })
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.errore || 'Impossibile aggiungere questo amico.')
+      }
+
+      showPopup(data.message || 'Amico aggiunto!', 'success')
+      newFriendCode.value = ''
+      await fetchFriendsData()
+    } catch (err) {
+      showPopup(err.message, 'danger')
+    } finally {
+      submitting.value = false
     }
-    feedback.value = {
-      type: 'info',
-      text: data.message || 'Amico rimosso. Il tuo codice amico è stato aggiornato.'
-    }
-  } catch (err) {
-    feedback.value = { type: 'danger', text: err.message }
   }
-}
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString('it-IT')
-}
+  const removeFriend = async (friendId) => {
+    try {
+      const res = await fetch(`${API_BASE}?id=${friendId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      })
+      const data = await res.json()
 
-onMounted(fetchFriendsData)
+      if (!res.ok) {
+        throw new Error(data.errore || 'Errore durante la rimozione.')
+      }
+
+      friends.value = friends.value.filter((f) => f.id_user !== friendId)
+      if (data.friend_code) {
+        myFriendCode.value = data.friend_code
+      }
+
+      showPopup(data.message || 'Amico rimosso. Il tuo codice amico è stato aggiornato.', 'info')
+      
+    } catch (err) {
+      showPopup(err.message, 'danger')
+    }
+  }
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return ''
+    return new Date(dateStr).toLocaleDateString('it-IT')
+  }
+
+  onMounted(fetchFriendsData)
 </script>
 
 <template>
   <div class="container py-4">
     <h1 class="h3 fw-bold mb-4">I miei Amici</h1>
-
-    <!-- Messaggi di feedback -->
-    <div
-      v-if="feedback.text"
-      :class="['alert', `alert-${feedback.type}`, 'alert-dismissible', 'fade', 'show']"
-      role="alert"
-    >
-      {{ feedback.text }}
-      <button
-        type="button"
-        class="btn-close"
-        aria-label="Chiudi"
-        @click="feedback.text = ''"
-      ></button>
-    </div>
-
     <div class="row g-4 mb-4">
       <!-- Sezione: Il mio codice amico -->
       <div class="col-12 col-md-6">
@@ -212,13 +197,14 @@ onMounted(fetchFriendsData)
       <ul v-else class="list-group list-group-flush">
         <li
           v-for="friend in friends"
-          :key="friend.id"
+          :key="friend.id_user"
           class="list-group-item d-flex justify-content-between align-items-center"
         >
           <div>
             <div class="fw-semibold">
-              {{ friend.first_name || friend.username }}
-              <span v-if="friend.last_name"> {{ friend.last_name }}</span>
+              <span> {{ friend.name }}</span>
+              <span> {{ friend.surname }}</span>
+              <span> {{ friend.username }}</span>
             </div>
             <small class="text-body-secondary">
               Codice: <span class="font-monospace">{{ friend.friend_code }}</span>
@@ -233,12 +219,20 @@ onMounted(fetchFriendsData)
             class="btn btn-outline-danger btn-sm"
             title="Rimuovi amicizia"
             aria-label="Rimuovi amicizia"
-            @click="removeFriend(friend.id)"
+            @click="removeFriend(friend.id_user)"
           >
             &times;
           </button>
         </li>
       </ul>
     </div>
+
+    <Popup
+      :show="popup.show"
+      :title="popup.title"
+      :message="popup.message"
+      :type="popup.type"
+      @close="popup.show = false"
+    />
   </div>
 </template>
