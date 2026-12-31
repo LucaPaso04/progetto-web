@@ -126,6 +126,7 @@ CREATE TABLE `match` (
     `id_host` int NOT NULL,
     `status` enum('programmed', 'playing', 'ended', 'canceled') NOT NULL DEFAULT 'programmed',
     `date` date NOT NULL,
+    `ended_at` datetime DEFAULT NULL,
     `hour` time NOT NULL,
     `visibility` enum('public', 'private') NOT NULL DEFAULT 'private',
     `format` enum('5v5', '7v7', '11v11') NOT NULL DEFAULT '5v5',

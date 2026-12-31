@@ -132,6 +132,7 @@ class MatchesRepository
                 m.id_host,
                 m.status,
                 m.date,
+                m.ended_at,
                 m.hour,
                 m.visibility,
                 m.format,
@@ -320,20 +321,109 @@ class MatchesRepository
     }
 
     // Permette all'host di terminare la partita e registrare i risultati
-    public function finishMatch(int $idMatch, int $idHost, int $resultA, int $resultB): void
+    public function finishMatch(int $idMatch, int $idHost, int $resultA, int $resultB, array $goalsByUser): void
     {
-        $stmt = $this->conn->prepare("
-            UPDATE `match`
-            SET result_team_a = ?, result_team_b = ?, status = 'ended'
-            WHERE id_match = ? AND id_host = ? AND status = 'programmed'
-        ");
-        $stmt->bind_param('iiii', $resultA, $resultB, $idMatch, $idHost);
-        $stmt->execute();
-        $updated = $stmt->affected_rows;
-        $stmt->close();
+        // Inizia una transazione per garantire l'integrità dei dati
+        $this->conn->begin_transaction();
 
-        if ($updated === 0) {
-            throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
+        try {
+            $stmt = $this->conn->prepare("
+                SELECT id_host, status, date, hour, ended_at
+                FROM `match`
+                WHERE id_match = ?
+                FOR UPDATE
+            ");
+
+            $stmt->bind_param('i', $idMatch);
+            $stmt->execute();
+            $match = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            // Controllo dei permessi per chiudere la partita
+            if(!$match || (int)$match['id_host'] !== $idHost || $match['status'] === 'canceled') {
+                throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
+            }
+
+            // Controllo che la partita non venga chiusa prima dell'orario d'inizio
+            $matchStart = strtotime("{$match['date']} {$match['hour']}");
+            if ($matchStart > time()) {
+                throw new RuntimeException('Non puoi concludere una partita prima che inizi', 400);
+            }
+
+            // Controllo che la partita non venga più modificata dopo 24h dalla sua chiusura
+            if($match['status'] === 'ended' && $match['ended_at'] !== null) {
+                if(strtotime($match['ended_at']) + 86400 < time()) {
+                    throw new RuntimeException('Non puoi modificare il tabellino dopo 24h dalla sua chiusura', 403);
+                }
+            }
+
+            // Controllo che la somma dei goal dei giocatori sia uguale a quella del risultato
+            $stmtParts = $this->conn->prepare("
+                SELECT id_user, team
+                FROM `participation`
+                WHERE id_match = ? AND status != 'refused'
+            ");
+            $stmtParts->bind_param('i', $idMatch);
+            $stmtParts->execute();
+            $participants = $stmtParts->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmtParts->close();
+
+            $sumA = 0;
+            $sumB = 0;
+            foreach($participants as $p) {
+                $uid = (int)$p['id_user'];
+                $g = (int)($goalsByUser[$uid] ?? 0);
+
+                if ($g < 0) {
+                    throw new RuntimeException('I gol non possono essere negativi', 400);
+                }
+                if ($p['team'] === 'A') {
+                    $sumA += $g;
+                } else {
+                    $sumB += $g;
+                }
+            }
+
+            if ($sumA !== $resultA || $sumB !== $resultB) {
+                throw new RuntimeException(
+                    "La somma dei gol dei giocatori ($sumA - $sumB) non corrisponde al risultato ($resultA - $resultB)",
+                    400
+                );
+            }
+
+            // Aggiorna la partita (se è una modifica viene mantenuto il primo ended_at)
+            $stmtUpd = $this->conn->prepare("
+                UPDATE `match`
+                SET result_team_a = ?,
+                    result_team_b = ?,
+                    status = 'ended',
+                    ended_at = COALESCE(ended_at, NOW())
+                WHERE id_match = ?
+            ");
+            $stmtUpd->bind_param('iii', $resultA, $resultB, $idMatch);
+            $stmtUpd->execute();
+            $stmtUpd->close();
+
+            // Aggiorna goal e stato per i partecipanti
+            $stmtGoal = $this->conn->prepare("
+                UPDATE `participation`
+                SET goals = ?, status = 'played'
+                WHERE id_match = ? AND id_user = ? AND status != 'refused'
+            ");
+
+            foreach ($participants as $p) {
+                $uid = (int)$p['id_user'];
+                $g = (int)($goalsByUser[$uid] ?? 0);
+                $stmtGoal->bind_param('iii', $g, $idMatch, $uid);
+                $stmtGoal->execute();
+            }
+            $stmtGoal->close();
+
+            $this->conn->commit();
+        }
+        catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
         }
     }
 
@@ -353,6 +443,17 @@ class MatchesRepository
         if ($updated === 0) {
             throw new RuntimeException('Partita non modificabile o non autorizzato', 403);
         }
+    }
+
+    // Annulla automaticamente le partite programmate che sono scadute da più di 7 giorni
+    public function cancelExpiredMatches(): void
+    {
+        $this->conn->query("
+            UPDATE `match`
+            SET status = 'canceled'
+            WHERE status = 'programmed'
+                AND TIMESTAMP(date, hour) < NOW() - INTERVAL 7 DAY
+        ");
     }
 
     /*

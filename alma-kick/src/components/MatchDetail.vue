@@ -8,12 +8,13 @@
 
   const match = ref(null)
   const loading = ref(true)
-  const error = ref('')
   
   // Stato per la gestione del risultato della partita
   const resultA = ref(0)
   const resultB = ref(0)
   const actionLoading = ref(false)
+
+  const playerGoals = ref({})
 
   // Filtra i partecipanti in base alla squadra (A o B)
   const teamA = computed(() =>
@@ -32,7 +33,6 @@
 
   async function loadMatch() {
     loading.value = true
-    error.value = ''
     try {
       const response = await fetch(`/progetto-web/alma-kick/backend/api/match?id=${props.matchId}`, {
         credentials: 'include',
@@ -44,8 +44,19 @@
       }
 
       match.value = data
+
+      // Imposta i valori iniziali del risultato della partita
+      resultA.value = data.result_team_a ?? 0
+      resultB.value = data.result_team_b ?? 0
+      // Mappa dei gol per ogni giocatore
+      const goalsMap = {}
+      for (const p of data.participants || []) {
+        goalsMap[p.id_user] = p.goals ?? 0
+      }
+      playerGoals.value = goalsMap
+
     } catch (err) {
-      error.value = err.message || 'Errore nel caricamento della partita'
+      showPopup(err.message || 'Errore nel caricamento della partita', 'danger')
     } finally {
       loading.value = false
     }
@@ -63,12 +74,13 @@
           id_match: match.value.id_match,
           result_team_a: Number(resultA.value),
           result_team_b: Number(resultB.value),
+          goals:playerGoals.value,
         }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.errore || 'Errore nel salvataggio')
       await loadMatch()
-      showPopup('Risultato salvato!', 'success')
+      showPopup('Tabellino salvato!', 'success')
     } catch (err) {
       showPopup(err.message || 'Errore nel salvataggio', 'danger')
     } finally {
@@ -146,38 +158,56 @@
       </div>
 
       <div v-if="match.is_host && match.status === 'programmed'" class="card mb-4">
-        <div class="card-header">Gestione organizzatore</div>
-          <div class="card-body">
-            <form @submit.prevent="saveResult" class="row g-2 align-items-end mb-3">
-              <div class="col-4 col-sm-3">
+        <button
+          type="button"
+          class="btn btn-danger btn-sm"
+          :disabled="actionLoading"
+          @click="confirmCancelOpen = true"
+        >
+          Annulla partita
+        </button>
+      </div>
+
+      <div v-if="match.can_edit_result" class="card mb-4">
+        <div class="card-header">Tabellino e marcatori (modificabile entro 24h dalla chiusura)</div>
+        <div class="card-body">
+          <form @submit.prevent="saveResult">
+            <div class="row g-2 mb-3">
+              <div class="col-6 col-sm-3">
                 <label class="form-label small mb-1">Gol Squadra A</label>
                 <input type="number" min="0" class="form-control" v-model="resultA" required />
               </div>
-              <div class="col-4 col-sm-3">
+              <div class="col-6 col-sm-3">
                 <label class="form-label small mb-1">Gol Squadra B</label>
                 <input type="number" min="0" class="form-control" v-model="resultB" required />
               </div>
-              <div class="col-auto">
-                <button type="submit" class="btn btn-success" :disabled="actionLoading">
-                  Salva risultato
-                </button>
-              </div>
-            </form>
-
-            <button
-              type="button"
-              class="btn btn-danger btn-sm"
-              :disabled="actionLoading"
-              @click="confirmCancelOpen = true"
-            >
-              Annulla partita
-            </button>
-
-            <div v-if="actionError" class="alert alert-danger mt-3 mb-0" role="alert">
-              {{ actionError }}
             </div>
-          </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="small fw-semibold mb-2">Marcatori Squadra A</div>
+                <div v-for="p in teamA" :key="p.id_user" class="input-group input-group-sm mb-2">
+                  <span class="input-group-text flex-grow-1">@{{ p.username }}</span>
+                  <input type="number" min="0" class="form-control" v-model.number="playerGoals[p.id_user]" />
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="small fw-semibold mb-2">Marcatori Squadra B</div>
+                <div v-for="p in teamB" :key="p.id_user" class="input-group input-group-sm mb-2">
+                  <span class="input-group-text flex-grow-1">@{{ p.username }}</span>
+                  <input type="number" min="0" class="form-control" v-model.number="playerGoals[p.id_user]" />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-success" :disabled="actionLoading">
+              Salva tabellino
+            </button>
+          </form>
         </div>
+      </div>
+
+
 
       <div class="row g-3">
         <div class="col-md-6">
@@ -194,6 +224,7 @@
               >
                 <span>@{{ p.username }}</span>
                 <span class="badge text-bg-light">{{ p.status }}</span>
+                <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
               </li>
             </ul>
           </div>
@@ -213,6 +244,7 @@
               >
                 <span>@{{ p.username }}</span>
                 <span class="badge text-bg-light">{{ p.status }}</span>
+                <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
               </li>
             </ul>
           </div>

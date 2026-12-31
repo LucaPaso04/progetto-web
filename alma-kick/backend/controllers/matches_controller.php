@@ -13,6 +13,10 @@ class MatchesController
     {
         // Recupera l'ID dell'utente dalla sessione
         $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
+
+        // Controlla se qualche partita è scaduta e in caso le annulla
+        $this->matchesRepository->cancelExpiredMatches();
+
         // Recupera se l'utente è iscritto o meno alla partite
         $enrolled = ($_GET['enrolled'] ?? '0') === '1';
         //Recupera la pagina corrente
@@ -40,6 +44,9 @@ class MatchesController
         // Recupera l'ID dell'utente dalla sessione
         $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
 
+        // Controlla se qualche partita è scaduta e in caso le annulla
+        $this->matchesRepository->cancelExpiredMatches();
+
         // Recupera i dettagli di una singola partita tramite ID
         $match = $this->matchesRepository->getMatchById($idMatch);
 
@@ -64,6 +71,13 @@ class MatchesController
         $match['is_host'] = $isHost;
         // Recupera i partecipanti della partita
         $match['participants'] = $this->matchesRepository->getMatchParticipants($idMatch);
+
+        // Controlla se la partita è iniziata e se l'utente può modificare il risultato
+        $started = strtotime("{$match['date']} {$match['hour']}") <= time();
+        $withinEditWindow = ($match['status'] !== 'ended') || ($match['ended_at'] !== null && strtotime($match['ended_at']) + 86400 >= time());
+
+        $match['can_edit_result'] = $isHost && $match['status'] !== 'canceled' && $started && $withinEditWindow;
+
         echo json_encode($match, JSON_UNESCAPED_UNICODE);
     }
 
@@ -191,6 +205,7 @@ class MatchesController
         $idMatch = (int)($data['id_match'] ?? 0);
         $resultA = $data['result_team_a'] ?? null;
         $resultB = $data['result_team_b'] ?? null;
+        $goals = is_array($data['goals'] ?? null) ? $data['goals'] : [];
 
         if ($idMatch <= 0 || !is_numeric($resultA) || !is_numeric($resultB) || (int)$resultA < 0 || (int)$resultB < 0) {
             http_response_code(400);
@@ -199,10 +214,11 @@ class MatchesController
         }
 
         try {
-            $this->matchesRepository->finishMatch($idMatch, $idHost, (int)$resultA, (int)$resultB);
-            echo json_encode(['messaggio' => 'Risultato salvato'], JSON_UNESCAPED_UNICODE);
+            $this->matchesRepository->finishMatch($idMatch, $idHost, (int)$resultA, (int)$resultB, $goals);
+            echo json_encode(['messaggio' => 'Tabellino salvato'], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {
-            http_response_code(403);
+            $code = in_array($e->getCode(), [400, 403], true) ? $e->getCode() : 400;
+            http_response_code($code);
             echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
     }
