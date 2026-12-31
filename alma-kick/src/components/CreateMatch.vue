@@ -1,6 +1,9 @@
 <script setup>
   import { ref } from 'vue'
   import Popup from './Popup.vue'
+  import { useRouter } from 'vue-router'
+
+  const router = useRouter()
 
   const place = ref('')
   const date = ref('')
@@ -28,7 +31,7 @@
   function handlePopupClose() {
     popup.value.show = false
     if (createdMatchId.value) {
-      window.location.hash = `#/Match/${createdMatchId.value}`
+      router.push(`/Match/${createdMatchId.value}`)
     }
   }
 
@@ -72,9 +75,9 @@
 
 <template>
   <div class="container py-4">
-    <a href="#/" class="btn btn-outline-secondary btn-sm mb-3">
+    <RouterLink to="/Matches" class="btn btn-outline-secondary btn-sm mb-3">
       &larr; Torna alle partite
-    </a>
+    </RouterLink>
 
     <div class="card">
       <div class="card-body">

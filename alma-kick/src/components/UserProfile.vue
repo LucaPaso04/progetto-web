@@ -1,6 +1,9 @@
 <script setup>
 import { ref, reactive, onMounted, computed} from 'vue'
 import Popup from './Popup.vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 //Controllo admin
 const isAdmin = computed(() => userInfo.value.role?.toLowerCase() === 'admin');
@@ -91,13 +94,8 @@ async function loadProfile() {
     const data = await res.json()
 
     if (!res.ok) {
-      if (res.status === 401) {
-      window.location.hash = '#/Login'
+      showPopup(data.errore || 'Errore nel caricamento del profilo.', 'danger')
       return
-      }else{
-        showPopup(data.errore || 'Errore nel caricamento del profilo.', 'danger')
-        return
-      }
     }
       
 
@@ -186,7 +184,7 @@ async function logout(){
       return
     }
 
-    window.location.hash = "#/Login"
+    router.push('/Login')
   }
   catch (err){
     showPopup('Errore di connessione', 'danger')
@@ -206,13 +204,13 @@ onMounted(loadProfile)
         <h2 class="fw-bold mb-0">Profilo Utente</h2>
       </div>
       <div class="col-auto">
-        <a
+        <RouterLink
           v-if="isAdmin"
-          href="#/Admin"
+          to="/Admin"
           class="btn btn-outline-primary btn-sm m-2"
         >
           Gestione Admin
-        </a>
+        </RouterLink>
           <button
           type="button"
           class="btn btn-outline-danger btn-sm m-2"
@@ -358,12 +356,12 @@ onMounted(loadProfile)
                   </td>
                   <td>{{ match.goals }}</td>
                   <td>
-                    <a
-                      :href="`#/Match/${match.id_match}`"
+                    <RouterLink
+                      :to="`/Match/${match.id_match}`"
                       class="btn btn-sm btn-outline-secondary"
                     >
                       Vedi
-                    </a>
+                  </RouterLink>
                   </td>
                 </tr>
               </tbody>

@@ -22,6 +22,7 @@
       const res = await fetch(API_BASE, {
         credentials: 'include'
       })
+
       const data = await res.json()
       if (!res.ok) throw new Error(data.errore || 'Errore nel caricamento degli amici.')
 

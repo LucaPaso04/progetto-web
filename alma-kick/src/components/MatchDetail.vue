@@ -116,9 +116,9 @@
 
 <template>
   <div class="container py-4">
-    <a href="#/" class="btn btn-secondary btn-sm mb-3">
+    <RouterLink to="/Matches" class="btn btn-secondary btn-sm mb-3">
       &larr; Torna alle partite
-    </a>
+    </RouterLink>
 
     <p v-if="loading">Caricamento dettaglio partita...</p>
 

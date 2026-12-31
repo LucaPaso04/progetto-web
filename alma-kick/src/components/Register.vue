@@ -1,5 +1,8 @@
 <script setup>
     import { ref } from 'vue';
+    import { useRouter } from 'vue-router'
+
+    const router = useRouter()
 
     //Variabili di creazione utente
     const username = ref('');
@@ -55,7 +58,7 @@
             }
 
             //Reindirizzamento a pagina di login se registrazione corretta
-            window.location.hash = '#/Login';
+            router.push('/Login');
         } catch (e) {
             errore.value = 'Errore durante la registrazione';
         } finally {

@@ -1,5 +1,8 @@
 <script setup>
     import { ref } from 'vue';
+    import { useRouter } from 'vue-router'
+
+    const router = useRouter()
 
     //Variabili di login
     const mail = ref('');
@@ -37,7 +40,7 @@
 
             //Reindirizzamento a pagina utente
             //DA AGGIUNGERE REINDIRIZZAMENTO ADMIN/UTENTE
-            window.location.hash = '#/User';
+            router.push('/User')
         } catch (e) {
             errore.value = 'Errore durante il login';
         } finally {

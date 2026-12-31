@@ -9,8 +9,8 @@
     <!--Da sistemare cosa c'è scritto-->
     <p class="subhead">Trova la tua partita di calcetto</p>
     <div class="buttons">
-      <a class="btn btn-primary" href="#/Register">Iscriviti</a>
-      <a class="btn btn-primary" href="#/Login">Accedi</a>
+      <RouterLink class="btn btn-primary" to="/Register">Iscriviti</RouterLink>
+      <RouterLink class="btn btn-primary" to="/Login">Accedi</RouterLink>
     </div>
   </div>
 </template>

@@ -196,13 +196,13 @@
         </section>
 
         <div class="sticky-bottom d-flex justify-content-end mt-auto pt-3">
-            <a
-                href="#/CreateMatch"
+            <RouterLink
+                to="/CreateMatch"
                 class="btn-create-match btn btn-primary btn-lg rounded-circle shadow d-inline-flex align-items-center justify-content-center p-0"
                 aria-label="Crea nuova partita"
             >
                 <i class="bi bi-plus-lg"></i>
-            </a>
+            </RouterLink>
         </div>
 
         <!-- Popup per i messaggi -->

@@ -37,13 +37,13 @@ const isPrivate = computed(() => props.match.visibility === 'private')
         <p class="mb-3">Giocatori: {{ match.max_players }}</p>
 
         <div class="d-flex gap-2 mt-auto">
-          <a
-            :href="`#/Match/${match.id_match}`"
+          <RouterLink
+            :to="`/Match/${match.id_match}`"
             class="btn btn-secondary"
             :class ="{ 'flex-grow-1': isEnrolled }"
           >
             Dettagli
-          </a>
+        </RouterLink>
           <button
             v-if="!isEnrolled"
             type="button"
