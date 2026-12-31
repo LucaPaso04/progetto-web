@@ -25,7 +25,9 @@
   )
 
   const popup = ref({ show: false, title: '', message: '', type: 'info' })
+  
   const confirmCancelOpen = ref(false)
+  const confirmLeaveOpen = ref(false)
 
   function showPopup(message, type = 'info', title = '') {
     popup.value = { show: true, title, message, type }
@@ -110,15 +112,50 @@
     }
   }
 
+  // Funzione per lasciare la partita
+  async function leaveMatch() {
+    confirmLeaveOpen.value = false
+    actionLoading.value = true
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/matches/leave', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_match: match.value.id_match }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.errore || "Errore durante l'uscita")
+      await loadMatch()
+      showPopup('Sei uscito dalla partita.', 'info')
+    } catch (err) {
+      showPopup(err.message || "Errore durante l'uscita", 'danger')
+    } finally {
+      actionLoading.value = false
+    }
+  }
+
   onMounted(loadMatch)
   watch(() => props.matchId, loadMatch)
 </script>
 
 <template>
   <div class="container py-4">
-    <RouterLink to="/Matches" class="btn btn-secondary btn-sm mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <RouterLink to="/Matches" class="btn btn-secondary btn-sm mb-3">
       &larr; Torna alle partite
-    </RouterLink>
+      </RouterLink>
+
+      <div v-if="match?.can_leave" class="mb-4">
+        <button
+          type="button"
+          class="btn btn-danger btn-sm"
+          :disabled="actionLoading"
+          @click="confirmLeaveOpen = true"
+        >
+          Esci dalla partita
+        </button>
+      </div>
+    </div>
 
     <p v-if="loading">Caricamento dettaglio partita...</p>
 
@@ -275,6 +312,24 @@
         </button>
         <button type="button" class="btn btn-sm btn-danger" @click="cancelMatch">
           Annulla partita
+        </button>
+      </template>
+    </Popup>
+
+    <!-- Popup conferma uscita -->
+    <Popup
+      :show="confirmLeaveOpen"
+      type="warning"
+      title="Conferma uscita"
+      message="Sei sicuro di voler uscire da questa partita?"
+      @close="confirmLeaveOpen = false"
+    >
+      <template #actions>
+        <button type="button" class="btn btn-sm btn-secondary" @click="confirmLeaveOpen = false">
+          Indietro
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" :disabled="actionLoading" @click="leaveMatch">
+          Esci dalla partita
         </button>
       </template>
     </Popup>

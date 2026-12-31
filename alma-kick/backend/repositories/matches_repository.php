@@ -17,7 +17,8 @@ class MatchesRepository
                 SELECT
                     m.id_match, m.status, m.date, m.hour, m.visibility,
                     m.format, m.place, m.max_players, m.total_cost,
-                    u.username AS host_username
+                    u.username AS host_username,
+                    (m.id_host != ? AND TIMESTAMP(m.date, m.hour) > NOW()) AS can_leave
                 FROM `match` m
                 JOIN `user` u ON u.id_user = m.id_host
                 JOIN `participation` p ON p.id_match = m.id_match AND p.id_user = ?
@@ -61,7 +62,7 @@ class MatchesRepository
         $stmt = $this->conn->prepare($sql);
         // Bind dei parametri in base al tipo di query
         if ($enrolled) {
-            $stmt->bind_param('iii', $idUser, $limit, $offset);
+            $stmt->bind_param('iiii', $idUser, $idUser, $limit, $offset);
         } else {
             $stmt->bind_param('iiiii', $idUser, $idUser, $idUser, $limit, $offset);
         }
@@ -476,6 +477,41 @@ class MatchesRepository
             WHERE status = 'programmed'
                 AND TIMESTAMP(date, hour) < NOW() - INTERVAL 7 DAY
         ");
+    }
+
+     // Permette a un partecipante (non host) di uscire da una partita non ancora iniziata
+    public function leaveMatch(int $idMatch, int $idUser): void
+    {
+        $stmtMatch = $this->conn->prepare("
+            SELECT id_host, status, date, hour
+            FROM `match`
+            WHERE id_match = ?
+        ");
+        $stmtMatch->bind_param('i', $idMatch);
+        $stmtMatch->execute();
+        $match = $stmtMatch->get_result()->fetch_assoc();
+        $stmtMatch->close();
+
+        if (!$match || $match['status'] !== 'programmed' || strtotime("{$match['date']} {$match['hour']}") <= time()) {
+            throw new RuntimeException('Non puoi più uscire da questa partita', 400);
+        }
+
+        if ((int)$match['id_host'] === $idUser) {
+            throw new RuntimeException("L'organizzatore non può uscire: può solo annullare la partita", 403);
+        }
+
+        $stmtDel = $this->conn->prepare("
+            DELETE FROM `participation`
+            WHERE id_match = ? AND id_user = ?
+        ");
+        $stmtDel->bind_param('ii', $idMatch, $idUser);
+        $stmtDel->execute();
+        $deleted = $stmtDel->affected_rows;
+        $stmtDel->close();
+
+        if ($deleted === 0) {
+            throw new RuntimeException('Non risulti iscritto a questa partita', 404);
+        }
     }
 
     /*

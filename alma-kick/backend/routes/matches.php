@@ -28,4 +28,6 @@ return [
     'POST /matches/populate' => fn() => (new MatchesController(new MatchesRepository($conn)))->populate(),
     // Rotta per popolare le partecipazioni
     'POST /matches/populateParticipations' => fn() => (new MatchesController(new MatchesRepository($conn)))->populateParticipations(),
+    // Rotta per lasciare una partita
+    'POST /matches/leave' => fn() => (new MatchesController(new MatchesRepository($conn)))->leave(),
 ];

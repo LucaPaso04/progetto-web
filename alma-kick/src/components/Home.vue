@@ -11,11 +11,10 @@
     const available = reactive({ items: [], page: 1, totalPages: 1, loading: true })
 
     // Stato reattivo per il popup di scelta della squadra
-    const teamModal = reactive({
-        show: false,
-        match: null,
-        joining: false,
-    })
+    const teamModal = reactive({ show: false, match: null, joining: false,})
+
+    // Stato reattivo per il popup di conferma uscita dalla partita
+    const leaveModal = reactive({ show: false, matchId: null, loading: false })
 
     const popup = ref({ show: false, title: '', message: '', type: 'info' })
 
@@ -63,6 +62,41 @@
             teamModal.show = true
         } catch (err) {
             showPopup(err.message || 'Errore nel caricamento', 'danger')
+        }
+    }
+
+    // Funzione per mostrare il popup di conferma uscita dalla partita
+    function handleLeave(matchId) {
+        leaveModal.matchId = matchId
+        leaveModal.show = true
+    }
+
+    // Funzione per confermare l'uscita da una partita
+    async function confirmLeave() {
+        try {
+            const response = await fetch('/progetto-web/alma-kick/backend/api/matches/leave', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_match: leaveModal.matchId }),
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(data.errore || "Errore durante l'uscita")
+
+            leaveModal.show = false
+
+            // Se era l'ultima partita disponibile di una pagina > 1, torna alla precedente
+            const nextEnrolledPage = enrolled.items.length === 1 && enrolled.page > 1 ? enrolled.page - 1 : enrolled.page
+
+            await Promise.all([
+                loadSection(enrolled, true, nextEnrolledPage),
+                loadSection(available, false, available.page),
+            ])
+            showPopup('Sei uscito dalla partita.', 'info')
+        } catch (err) {
+            showPopup(err.message || "Errore durante l'uscita", 'danger')
+        } finally {
+            leaveModal.loading = false
         }
     }
 
@@ -117,6 +151,7 @@
                     :match="match"
                     :is-enrolled="true"
                     @join="handleJoin"
+                    @leave="handleLeave"
                 />
             </div>
 
@@ -163,6 +198,7 @@
                     :match="match"
                     :is-enrolled="false"
                     @join="handleJoin"
+                    @leave="handleLeave"
                 />
             </div>
 
@@ -272,6 +308,24 @@
             <template #actions>
                 <button type="button" class="btn btn-sm btn-secondary" @click="teamModal.show = false">
                     Annulla
+                </button>
+            </template>
+        </Popup>
+
+        <!-- Popup per la conferma uscita dalla partita -->
+        <Popup
+            :show="leaveModal.show"
+            type="warning"
+            title="Conferma uscita"
+            message="Sei sicuro di voler uscire da questa partita?"
+            @close="leaveModal.show = false"
+        >
+            <template #actions>
+                <button type="button" class="btn btn-sm btn-secondary" @click="leaveModal.show = false">
+                    Indietro
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" :disabled="leaveModal.loading" @click="confirmLeave">
+                    Esci
                 </button>
             </template>
         </Popup>

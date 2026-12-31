@@ -8,7 +8,7 @@ const props = defineProps({
 })
 
 // Evento join per notificare al componente genitore che l'utente vuole iscriversi alla partita
-const emit = defineEmits(['join'])
+const emit = defineEmits(['join', 'leave'])
 
 // Controllo se la partita è privata o pubblica
 const isPrivate = computed(() => props.match.visibility === 'private')
@@ -43,7 +43,7 @@ const isPrivate = computed(() => props.match.visibility === 'private')
             :class ="{ 'flex-grow-1': isEnrolled }"
           >
             Dettagli
-        </RouterLink>
+          </RouterLink>
           <button
             v-if="!isEnrolled"
             type="button"
@@ -51,6 +51,14 @@ const isPrivate = computed(() => props.match.visibility === 'private')
             @click="emit('join', match.id_match)"
           >
             Iscriviti
+          </button>
+          <button
+            v-else-if="Number(match.can_leave)"
+            type="button"
+            class="btn btn-danger flex-grow-1"
+            @click="emit('leave', match.id_match)"
+          >
+            Esci
           </button>
         </div>
       </div>

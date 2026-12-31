@@ -75,8 +75,17 @@ class MatchesController
         // Controlla se la partita è iniziata e se l'utente può modificare il risultato
         $started = strtotime("{$match['date']} {$match['hour']}") <= time();
         $withinEditWindow = ($match['status'] !== 'ended') || ($match['ended_at'] !== null && strtotime($match['ended_at']) + 86400 >= time());
-
         $match['can_edit_result'] = $isHost && $match['status'] !== 'canceled' && $started && $withinEditWindow;
+
+        // Controlla se l'utente può lasciare la partita
+        $isEnrolled = false;
+        foreach ($match['participants'] as $p) {
+            if ((int)$p['id_user'] === $idUser && $p['status'] !== 'refused') {
+                $isEnrolled = true;
+                break;
+            }
+        }
+        $match['can_leave'] = $isEnrolled && !$isHost && $match['status'] === 'programmed' && !$started;
 
         echo json_encode($match, JSON_UNESCAPED_UNICODE);
     }
@@ -247,6 +256,35 @@ class MatchesController
             echo json_encode(['messaggio' => 'Partita annullata'], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {
             http_response_code(403);
+            echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    // Permette a un utente di lasciare una partita a cui è iscritto
+    public function leave(): void
+    {
+        $idUser = (int)($_SESSION['utente']['id_user'] ?? 0);
+        if ($idUser <= 0) {
+            http_response_code(401);
+            echo json_encode(['errore' => 'Utente non autenticato'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        $idMatch = (int)($data['id_match'] ?? 0);
+
+        if ($idMatch <= 0) {
+            http_response_code(400);
+            echo json_encode(['errore' => 'ID partita non valido'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            $this->matchesRepository->leaveMatch($idMatch, $idUser);
+            echo json_encode(['messaggio' => 'Sei uscito dalla partita'], JSON_UNESCAPED_UNICODE);
+        } catch (RuntimeException $e) {
+            $code = in_array($e->getCode(), [400, 403, 404], true) ? $e->getCode() : 400;
+            http_response_code($code);
             echo json_encode(['errore' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
     }
