@@ -23,7 +23,8 @@ $routes = array_merge(
     require __DIR__ . '/../routes/user.php',
     require __DIR__ . '/../routes/admin.php',
     require __DIR__ . '/../routes/friends.php',
-    require __DIR__ . '/../routes/logout.php'
+    require __DIR__ . '/../routes/logout.php',
+    require __DIR__ . '/../routes/reports.php'
 );
 
 $method = $_SERVER['REQUEST_METHOD'];

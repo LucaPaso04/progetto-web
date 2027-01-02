@@ -1,0 +1,7 @@
+.btn-report {
+    color: var(--bs-secondary-color);
+}
+
+.btn-report:hover {
+    color: var(--bs-danger);
+}

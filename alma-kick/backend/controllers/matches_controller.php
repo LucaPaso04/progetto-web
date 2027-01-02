@@ -86,6 +86,7 @@ class MatchesController
             }
         }
         $match['can_leave'] = $isEnrolled && !$isHost && $match['status'] === 'programmed' && !$started;
+        $match['current_user_id'] = $idUser;
 
         echo json_encode($match, JSON_UNESCAPED_UNICODE);
     }

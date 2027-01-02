@@ -1,5 +1,5 @@
 <script setup>
-  import { computed, onMounted, ref, watch } from 'vue'
+  import { computed, onMounted, ref, watch, reactive } from 'vue'
   import Popup from './Popup.vue'
 
   const props = defineProps({
@@ -29,8 +29,50 @@
   const confirmCancelOpen = ref(false)
   const confirmLeaveOpen = ref(false)
 
+  // Stato per la gestione della segnalazione
+  const reportModal = reactive({
+    show: false,
+    user: null,
+    reason: '',
+    description: '',
+    loading: false,
+  })
+
   function showPopup(message, type = 'info', title = '') {
     popup.value = { show: true, title, message, type }
+  }
+
+  // Funzione per aprire il modal di segnalazione
+  function openReportModal(player) {
+    reportModal.user = player
+    reportModal.reason = ''
+    reportModal.description = ''
+    reportModal.show = true
+  }
+
+  // Funzione per inviare la segnalazione
+  async function submitReport() {
+    reportModal.loading = true
+    try {
+      const response = await fetch('/progetto-web/alma-kick/backend/api/reports', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_reported_user: reportModal.user.id_user,
+          reason: reportModal.reason.trim(),
+          description: reportModal.description.trim(),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.errore || "Errore nell'invio della segnalazione")
+      reportModal.show = false
+      showPopup('Segnalazione inviata agli admin.', 'success')
+    } catch (err) {
+      showPopup(err.message || "Errore nell'invio della segnalazione", 'danger')
+    } finally {
+      reportModal.loading = false
+    }
   }
 
   async function loadMatch() {
@@ -260,8 +302,20 @@
                 class="list-group-item d-flex justify-content-between align-items-center"
               >
                 <span>@{{ p.username }}</span>
-                <span class="badge text-bg-light">{{ p.status }}</span>
-                <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
+                <div class="d-flex align-items-center gap-2">
+                  <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
+                  <span class="badge text-bg-light">{{ p.status }}</span>
+                  <button v-if="match.current_user_id > 0 && p.id_user !== match.current_user_id"
+                    type="button"
+                    class="btn btn-report border-0 p-0"
+                    title="Segnala giocatore"
+                    aria-label="Segnala giocatore"
+                    @click="openReportModal(p)"
+                  >
+                    <i class="bi bi-flag"></i>
+                  </button>
+                  <i v-else class="bi bi-flag invisible" aria-hidden="true"></i>
+                </div>
               </li>
             </ul>
           </div>
@@ -280,8 +334,20 @@
                 class="list-group-item d-flex justify-content-between align-items-center"
               >
                 <span>@{{ p.username }}</span>
-                <span class="badge text-bg-light">{{ p.status }}</span>
-                <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
+                <div class="d-flex align-items-center gap-2">
+                  <span v-if="p.goals > 0" class="badge text-bg-success me-1">{{ p.goals }} gol</span>
+                  <span class="badge text-bg-light">{{ p.status }}</span>
+                  <button v-if="match.current_user_id > 0 && p.id_user !== match.current_user_id"
+                    type="button"
+                    class="btn btn-report border-0 p-0"
+                    title="Segnala giocatore"
+                    aria-label="Segnala giocatore"
+                    @click="openReportModal(p)"
+                  >
+                    <i class="bi bi-flag"></i>
+                  </button>
+                  <i v-else class="bi bi-flag invisible" aria-hidden="true"></i>
+                </div>
               </li>
             </ul>
           </div>
@@ -333,5 +399,53 @@
         </button>
       </template>
     </Popup>
+
+    <!-- Popup segnalazione giocatore -->
+    <Popup
+      :show="reportModal.show"
+      type="danger"
+      :title="`Segnala @${reportModal.user?.username || ''}`"
+      @close="reportModal.show = false"
+    >
+      <form id="report-form" @submit.prevent="submitReport">
+        <div class="mb-3">
+          <label class="form-label">Motivo</label>
+          <input
+            type="text"
+            class="form-control"
+            maxlength="100"
+            placeholder="Es. Comportamento scorretto"
+            v-model="reportModal.reason"
+            required
+          />
+        </div>
+        <div class="mb-0">
+          <label class="form-label">Descrizione (opzionale)</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            v-model="reportModal.description"
+          ></textarea>
+        </div>
+      </form>
+
+      <template #actions>
+        <button type="button" class="btn btn-sm btn-secondary" @click="reportModal.show = false">
+          Annulla
+        </button>
+        <button
+          type="submit"
+          form="report-form"
+          class="btn btn-sm btn-danger"
+          :disabled="reportModal.loading"
+        >
+          {{ reportModal.loading ? 'Invio...' : 'Invia segnalazione' }}
+        </button>
+      </template>
+    </Popup>
   </div>
 </template>
+
+<style scoped>
+  @import '../assets/match_detail.css';
+</style>

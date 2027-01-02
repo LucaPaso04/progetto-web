@@ -42,7 +42,3 @@
     <Footer />
   </div>
 </template>
-
-<style scoped>
-  @import './assets/common.css';
-</style>
